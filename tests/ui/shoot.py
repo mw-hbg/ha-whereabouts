@@ -305,6 +305,70 @@ class Shooter:
             context.close()
         print(f"  {name}", flush=True)
 
+    def _check_picker(self, device: str, theme: str) -> None:
+        """Date picker (0.8.1): typing the dates, months and years in the header."""
+        name = f"history-picker_{device}_{theme}"
+        self.current = name
+        context = self._context(device, theme)
+        page = context.new_page()
+        self._wire(page)
+
+        def fail(text: str) -> None:
+            self._note("pickercheck", f"{name}: {text}")
+
+        try:
+            self._load(page, "history", theme)
+            page.click("whereabouts-history-card .datum")
+            try:
+                page.wait_for_selector(".wa-dp .eingabe .ein-von", state="visible", timeout=10000)
+            except PlaywrightError:
+                fail("no fields to type the dates")
+                return
+            self._settle(page)
+            self._shot(page, f"{name}-days")
+            page.click(".wa-dp .monat .titel")
+            try:
+                page.wait_for_selector(".wa-dp .wahl [data-monat]", state="visible", timeout=5000)
+            except PlaywrightError:
+                fail("a tap on the month does not show the months")
+                return
+            if len(page.query_selector_all(".wa-dp .wahl [data-monat]")) != 12:
+                fail("not twelve months")
+            self._settle(page)
+            self._shot(page, f"{name}-months")
+            page.click(".wa-dp .monat .titel")
+            try:
+                page.wait_for_selector(".wa-dp .wahl [data-jahr]", state="visible", timeout=5000)
+            except PlaywrightError:
+                fail("a tap on the year does not show the years")
+                return
+            self._settle(page)
+            self._shot(page, f"{name}-years")
+            page.click(".wa-dp .wahl button.offen")
+            page.wait_for_selector(".wa-dp .wahl [data-monat]", state="visible", timeout=5000)
+            page.click(".wa-dp .wahl button.offen")
+            page.wait_for_selector(".wa-dp .raster", state="visible", timeout=5000)
+            # an impossible date is marked and blocks "Choose"
+            page.fill(".wa-dp .ein-von", "2026-02-31")
+            page.press(".wa-dp .ein-von", "Enter")
+            if not page.query_selector(".wa-dp .ein-von.falsch") or not page.query_selector(".wa-dp .los[disabled]"):
+                fail("a wrong date is not marked")
+            self._shot(page, f"{name}-wrong")
+            # yesterday typed: taken over, the calendar shows it
+            # (ISO is accepted in every language)
+            yesterday = page.evaluate("() => new Date(Date.now() - 86400000).toLocaleDateString('sv')")
+            page.fill(".wa-dp .ein-von", yesterday)
+            page.press(".wa-dp .ein-von", "Enter")
+            if page.query_selector(".wa-dp .ein-von.falsch") or not page.query_selector(".wa-dp .tag.von"):
+                fail("a typed date is not taken over")
+            page.click(".wa-dp .los")
+            page.wait_for_selector(".wa-dp", state="detached", timeout=5000)
+        except PlaywrightError as err:
+            self._note("harness", f"{name}: {str(err).splitlines()[0]}")
+        finally:
+            context.close()
+        print(f"  {name}", flush=True)
+
     def _check_analysis(self, device: str, theme: str) -> None:
         """Evaluation of a place (0.8.0): the window, choosing the circle on the map, the result and a file."""
         name = f"history-analysis_{device}_{theme}"
@@ -340,19 +404,19 @@ class Shooter:
             # 0.8.1: many daily files -> a note (no limit of the period any more)
             page.evaluate(
                 """() => {
+                    const cards = [];
                     const find = (root) => {
-                        const hit = root.querySelector('whereabouts-history-card');
-                        if (hit) return hit;
-                        for (const el of root.querySelectorAll('*')) {
-                            const f = el.shadowRoot && find(el.shadowRoot);
-                            if (f) return f;
-                        }
-                        return null;
+                        root.querySelectorAll('whereabouts-history-card').forEach((c) => cards.push(c));
+                        for (const el of root.querySelectorAll('*')) if (el.shadowRoot) find(el.shadowRoot);
                     };
-                    const card = find(document);
+                    find(document);
                     const day = (i) => new Date(Date.now() - i * 86400000).toISOString().slice(0, 10);
                     const days = [...Array(800)].map((_, i) => day(i));
-                    card._daysByPerson = new Map(card._persons.map((p) => [p.id, days]));
+                    cards.forEach((card) => {
+                        card._daysByPerson = new Map(card._persons.map((p) => [p.id, days]));
+                        // a period longer than the default 12 months (more than ten years may be chosen now)
+                        if (card._analysisState) card._analysisState.from = '2014-01-01';
+                    });
                 }"""
             )
             box = page.query_selector(".wa-an input.person")
@@ -436,6 +500,10 @@ class Shooter:
             if not only or only == f"settings-tasks_{device}_{theme}":
                 self._check_tasks(device, theme)
                 count += 1
+        for device, theme in (("pc", "light"), ("phone", "dark"), ("phone-landscape", "light")):
+            if not only or only == f"history-picker_{device}_{theme}":
+                self._check_picker(device, theme)
+                count += 4
         for device, theme in (("pc", "light"), ("phone", "dark"), ("phone-landscape", "light")):
             if not only or only == f"history-analysis_{device}_{theme}":
                 self._check_analysis(device, theme)

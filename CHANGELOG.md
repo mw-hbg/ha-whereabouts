@@ -3,10 +3,12 @@
 ## Unreleased
 
 - Changed: evaluation of a place: the period is no longer limited to ten years. When the chosen persons have many daily files in the period (from 730), a note says that the evaluation may take a few minutes; it can still be started and cancelled at any time.
+- Improved: date picker (history card and evaluation): the dates can be typed in the fields "From" and "To" (e.g. 29.11.2026, 1.3.25 or 2026-11-29; Enter or leaving the field takes them over, a wrong date is marked). A tap on the month in the header shows the months of the year, a tap on the year there shows twelve years – so you jump to another month or year directly.
 
 ---
 
 - Geändert: Orts-Auswertung: Der Zeitraum ist nicht mehr auf zehn Jahre begrenzt. Haben die gewählten Personen im Zeitraum viele Tagesdateien (ab 730), weist ein Hinweis darauf hin, dass die Auswertung einige Minuten dauern kann; starten und jederzeit abbrechen lässt sie sich trotzdem.
+- Verbessert: Kalender für den Zeitraum (Verlaufskarte und Auswertung): Die Daten lassen sich in den Feldern „Von“ und „Bis“ eingeben (z. B. 29.11.2026, 1.3.25 oder 2026-11-29; Enter oder Verlassen des Felds übernimmt sie, ein falsches Datum wird markiert). Ein Tipp auf den Monat oben zeigt die Monate des Jahres, dort ein Tipp auf das Jahr zwölf Jahre – so springt man direkt zu einem anderen Monat oder Jahr.
 
 ## 0.8.0
 

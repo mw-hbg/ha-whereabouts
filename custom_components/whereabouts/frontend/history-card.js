@@ -245,11 +245,14 @@ export function defineHistoryCard(S, D) {
     }
 
     // Days with data (all persons): the others are greyed out in the date picker.
+    // 0.8.1: also per person (_daysByPerson), so the evaluation can tell how much it has to read.
     async _loadDays() {
       const all = new Set();
+      const byPerson = new Map();
       await Promise.all(this._persons.map(async (p) => {
         try {
           const result = await this._hass.callWS({ type: 'whereabouts/days', person: p.id });
+          byPerson.set(p.id, result.days || []);
           (result.days || []).forEach((d) => all.add(d));
         } catch (err) {
           // without the list, every day can be picked
@@ -257,6 +260,7 @@ export function defineHistoryCard(S, D) {
       }));
       all.add(this._todayStr());
       this._days = all;
+      this._daysByPerson = byPerson;
       this._first = [...all].sort()[0];
       this._updateDateControls();
     }

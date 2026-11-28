@@ -254,6 +254,10 @@ async def test_evaluation_over_websocket(hass: HomeAssistant, hass_ws_client, ha
     assert bad["error"]["code"] == "invalid_range"
     cancelled = await _call(ws, 702, type="whereabouts/analysis/cancel")
     assert cancelled["success"]
+    # 0.8.1: no limit of ten years any more
+    long = await _call(ws, 703, **{**start, "from": "2001-01-01"})
+    assert long["success"], long
+    await _call(ws, 704, type="whereabouts/analysis/cancel")
 
 
 async def test_evaluation_needs_the_right_to_see_the_history(hass: HomeAssistant, hass_ws_client, hass_admin_user):

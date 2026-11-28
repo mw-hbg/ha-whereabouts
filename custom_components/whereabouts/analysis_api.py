@@ -14,7 +14,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.util import dt as dt_util
 
 from . import reports
-from .analysis import DONE, GROUPS, MAX_DAYS, MAX_MINUTES, MAX_PERSONS, RADIUS_MAX, RADIUS_MIN
+from .analysis import DONE, GROUPS, MAX_MINUTES, MAX_PERSONS, RADIUS_MAX, RADIUS_MIN
 from .api import ERR_FORBIDDEN, ERR_NOT_SET_UP, can_view
 from .const import DOMAIN
 
@@ -70,8 +70,9 @@ async def ws_start(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
         connection.send_error(msg["id"], ERR_FORBIDDEN, "Not allowed")
         return
     first, last = dt_util.parse_date(msg["from"]), dt_util.parse_date(msg["to"])
-    if first is None or last is None or last < first or (last - first).days >= MAX_DAYS:
-        connection.send_error(msg["id"], "invalid_range", f"Period of 1 to {MAX_DAYS} days")
+    # 0.8.1: no upper limit any more; the card warns when there are many daily files
+    if first is None or last is None or last < first:
+        connection.send_error(msg["id"], "invalid_range", "The period ends before it starts")
         return
     params: dict[str, Any] = {
         "persons": persons,

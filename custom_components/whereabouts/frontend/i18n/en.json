@@ -920,7 +920,7 @@
   "an_done": "Done",
   "an_radius": "Radius",
   "an_period": "Period",
-  "an_too_long": "The period can be at most 10 years long.",
+  "an_many_files": "Lots of data ({n} days). The evaluation may take a few minutes. The progress is shown, and you can cancel at any time.",
   "an_persons": "Persons",
   "an_min": "Minimum duration of a visit",
   "an_minutes": "minutes",

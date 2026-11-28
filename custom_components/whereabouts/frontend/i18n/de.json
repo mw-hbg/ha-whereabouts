@@ -920,7 +920,7 @@
   "an_done": "Fertig",
   "an_radius": "Radius",
   "an_period": "Zeitraum",
-  "an_too_long": "Der Zeitraum darf höchstens 10 Jahre lang sein.",
+  "an_many_files": "Viele Daten ({n} Tage). Die Auswertung kann einige Minuten dauern. Der Fortschritt wird angezeigt, du kannst jederzeit abbrechen.",
   "an_persons": "Personen",
   "an_min": "Mindestdauer eines Besuchs",
   "an_minutes": "Minuten",

@@ -36,7 +36,8 @@ const ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0
 const CALENDAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 19H5V8h14m-3-7v2H8V1H6v2H5c-1.11 0-2 .89-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2h-1V1m-1 11h-5v5h5v-5Z"/></svg>';
 export const RADIUS_MIN = 25;
 export const RADIUS_MAX = 5000;
-const MAX_DAYS = 3660;
+// 0.8.1: from this many daily files (all chosen persons together) a note says it may take a while
+export const MANY_FILES = 730;
 const POLL_MS = 700;
 
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -122,9 +123,19 @@ export function openAnalysis(S, P, D, card) {
   const dot = (id) => `<span class="punkt" style="width:10px;height:10px;border-radius:50%;background:${S.safeColor(person(id).color, '#888')}"></span>`;
   const placeText = () => `${state.lat.toFixed(5)}, ${state.lon.toFixed(5)}`;
 
+  // Daily files the evaluation reads: days with data of each chosen person in the period
+  const dailyFiles = () => {
+    const byPerson = card._daysByPerson;
+    if (!(byPerson instanceof Map)) return 0;
+    let n = 0;
+    for (const id of state.persons) {
+      for (const d of byPerson.get(id) || []) if (d >= state.from && d <= state.to) n += 1;
+    }
+    return n;
+  };
+
   const form = () => {
-    const days = P.daysBetween(state.from, state.to);
-    const tooLong = days > MAX_DAYS;
+    const files = dailyFiles();
     return {
       body: `
       <div class="abschnitt"><div class="titel">${esc(t('an_place'))}</div>
@@ -135,7 +146,7 @@ export function openAnalysis(S, P, D, card) {
         <input class="schieber" type="range" min="${RADIUS_MIN}" max="1000" step="5" value="${Math.min(1000, state.radius)}" aria-label="${esc(t('an_radius'))}"></div></div>
       <div class="abschnitt"><div class="titel">${esc(t('an_period'))}</div>
         <button type="button" class="zeitraum">${CALENDAR}${esc(P.rangeText(lang, state.from, state.to))}</button></div>
-      ${tooLong ? `<div class="warnung">${esc(t('an_too_long'))}</div>` : ''}
+      ${files >= MANY_FILES ? `<div class="warnung viel">${esc(t('an_many_files', { n: files.toLocaleString(lang) }))}</div>` : ''}
       <div class="abschnitt"><div class="titel">${esc(t('an_persons'))}</div>
         ${card._persons.map((p) => `<label><input type="checkbox" class="person" value="${esc(p.id)}"${state.persons.has(p.id) ? ' checked' : ''}>
           <span class="punkt" style="background:${S.safeColor(p.color, '#888')}"></span>${esc(p.name)}</label>`).join('')}</div>
@@ -145,7 +156,7 @@ export function openAnalysis(S, P, D, card) {
         <p class="hinweis">${esc(t('an_count_short_hint'))}</p></div>
       <div class="fehler">${esc(error)}</div>`,
       footer: `<button type="button" class="abbrechen">${esc(t('close'))}</button>
-        <button type="button" class="los"${state.persons.size && !tooLong ? '' : ' disabled'}>${esc(t('an_start'))}</button>`,
+        <button type="button" class="los"${state.persons.size ? '' : ' disabled'}>${esc(t('an_start'))}</button>`,
     };
   };
 

@@ -33,7 +33,6 @@ from .timezones import moment
 _LOGGER = logging.getLogger(__name__)
 
 GAP_SECONDS = 15 * 60
-MAX_DAYS = 3660  # about 10 years
 MAX_PERSONS = 20
 RADIUS_MIN, RADIUS_MAX = 25, 5000
 MAX_MINUTES = 600

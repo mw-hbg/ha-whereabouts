@@ -335,6 +335,36 @@ class Shooter:
                 return
             self._settle(page)
             self._shot(page, f"{name}-form")
+            if page.query_selector(".wa-an .warnung.viel"):
+                fail("the note about many daily files shows for a few days")
+            # 0.8.1: many daily files -> a note (no limit of the period any more)
+            page.evaluate(
+                """() => {
+                    const find = (root) => {
+                        const hit = root.querySelector('whereabouts-history-card');
+                        if (hit) return hit;
+                        for (const el of root.querySelectorAll('*')) {
+                            const f = el.shadowRoot && find(el.shadowRoot);
+                            if (f) return f;
+                        }
+                        return null;
+                    };
+                    const card = find(document);
+                    const day = (i) => new Date(Date.now() - i * 86400000).toISOString().slice(0, 10);
+                    const days = [...Array(800)].map((_, i) => day(i));
+                    card._daysByPerson = new Map(card._persons.map((p) => [p.id, days]));
+                }"""
+            )
+            box = page.query_selector(".wa-an input.person")
+            if box:
+                box.click()
+                page.click(".wa-an input.person")
+            try:
+                page.wait_for_selector(".wa-an .warnung.viel", state="visible", timeout=5000)
+            except PlaywrightError:
+                fail("no note about many daily files")
+            if page.query_selector(".wa-an .knoepfe .los[disabled]"):
+                fail("the start button is locked although the period may be long now")
             page.click(".wa-an .waehlen")
             try:
                 page.wait_for_selector(f"{card} .wa-an-leiste", state="visible", timeout=10000)

@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Changed: evaluation of a place: the period is no longer limited to ten years. When the chosen persons have many daily files in the period (from 730), a note says that the evaluation may take a few minutes; it can still be started and cancelled at any time.
+
+---
+
+- Geändert: Orts-Auswertung: Der Zeitraum ist nicht mehr auf zehn Jahre begrenzt. Haben die gewählten Personen im Zeitraum viele Tagesdateien (ab 730), weist ein Hinweis darauf hin, dass die Auswertung einige Minuten dauern kann; starten und jederzeit abbrechen lässt sie sich trotzdem.
+
 ## 0.8.0
 
 - New: evaluation of a place in the history card (button "Evaluate"): choose a circle on the map (tap to set the centre, drag the centre or the edge), a period (default: the last 12 months) and persons. The table shows visits, days with a visit, total time and the longest visit per day, month or year, with a total per person, and below every visit (date, from–to, duration, place). Stays less than 15 minutes apart count as one visit (also across midnight); visits shorter than the minimum duration (default 10 minutes) are passing through and only counted with the switch "Count passing through". Everyone may evaluate the persons whose history they may see; the calculation runs month by month on the server and does not block the data maintenance.

@@ -588,10 +588,20 @@ export function defineLiveCard(S) {
       if (wanted.some(([key]) => this._zones.get(key))) { this._renderBar(); this._renderPanel(); }
     }
 
-    // Zone name or (away) the Companion app's address
+    // 0.9.0: the own place a person on the way is in ('' = none)
+    _ownPlace(p, d) {
+      if (!d || !d.pos || d.st.state !== 'not_home') return '';
+      const now = new Date();
+      const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      return S.placeFor((this._info && this._info.places) || [], p.id, today, d.pos.lat, d.pos.lon);
+    }
+
+    // Zone name, own place or (away) the Companion app's address
     _placeLine(p, d) {
       const t = this._t;
       if (d.st.state !== 'not_home') return S.placeText(t, d.st.state);
+      const own = this._ownPlace(p, d);
+      if (own) return own;
       return S.phoneAddress(this._hass, this._sensorFor(p)) || S.placeText(t, d.st.state);
     }
 
@@ -611,7 +621,7 @@ export function defineLiveCard(S) {
           return;
         }
         this._setPicture(button.querySelector('.bild'), d.picture, p.name);
-        status.textContent = `${S.placeText(t, d.st.state)} `;
+        status.textContent = `${this._ownPlace(p, d) || S.placeText(t, d.st.state)} `;
         const since = document.createElement('span');
         since.className = 'seit';
         since.textContent = this._sinceLine(d);

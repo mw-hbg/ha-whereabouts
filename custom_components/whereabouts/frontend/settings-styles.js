@@ -379,4 +379,20 @@ export const CSS = `
     .wa-set .stilraster .zeilenkopf { margin-top: 6px; }
     .wa-set .zeile.innen-zeile { padding-left: 16px; }
   }
+
+  /* 0.9.0: own places */
+  .wa-set .orte-liste { padding: 0 16px 8px; }
+  .wa-set .orte-zeile { display: flex; align-items: center; gap: 8px; padding: 8px 0; }
+  .wa-set .orte-text { flex: 1 1 auto; min-width: 0; }
+  .wa-set .orte-name { font-size: 15px; font-weight: 500; }
+  .wa-set .orte-info { font-size: 13px; color: var(--secondary-text-color); overflow-wrap: anywhere; }
+  .wa-set .orte-fuss { padding: 8px 0 4px; }
+  .wa-set .dialog .fenster.orte-fenster { width: min(560px, 100%); }
+  .wa-set .orte-form { display: flex; flex-direction: column; gap: 10px; }
+  .wa-set .orte-feld { display: flex; flex-direction: column; gap: 4px; flex: 1 1 0; min-width: 0; font-size: 13px; color: var(--secondary-text-color); }
+  .wa-set .orte-feld.schmal { flex: 0 0 110px; }
+  .wa-set .orte-reihe { display: flex; gap: 12px; flex-wrap: wrap; }
+  .wa-set .orte-karte { height: 260px; border-radius: 12px; overflow: hidden; }
+  .wa-set .orte-fehler { font-size: 13px; }
+  .wa-set .orte-fehler[hidden] { display: none; }
 `;

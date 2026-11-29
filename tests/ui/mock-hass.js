@@ -94,6 +94,11 @@ const OPTION_DEFAULTS = {
 function createBackend(userKey) {
   const me = USERS[userKey] || USERS.admin;
   const db = {
+    // 0.9.0: own places (the café of the day plans lies in the first)
+    places: [
+      { id: 'a1b2c3d4e5f6', name: 'Lieblingscafé', latitude: 48.7770, longitude: 9.1740, radius: 80, valid_from: '', valid_to: '', persons: [] },
+      { id: 'f6e5d4c3b2a1', name: 'Alte Schule', latitude: 48.7860, longitude: 9.1700, radius: 150, valid_from: '2010-09-01', valid_to: '2019-07-31', persons: ['person.alex'] },
+    ],
     // admin defaults differ from the built-in values in a few places ("own value" markers)
     defaults: { zones: { zone_color: '#1565C0' } },
     users: {
@@ -203,6 +208,7 @@ function createBackend(userKey) {
       panel_shown: db.options.panel,
       panel_url: '/whereabouts',
       today: isoDate(new Date()),
+      places: clone(db.places),
     };
   };
 
@@ -338,6 +344,14 @@ function createBackend(userKey) {
       }
       return { stays: out };
     },
+    'whereabouts/places/save': (msg) => {
+      const place = { valid_from: '', valid_to: '', persons: [], ...clone(msg.place) };
+      if (!place.id) place.id = Math.random().toString(16).slice(2, 14).padEnd(12, '0');
+      db.places = [...db.places.filter((p) => p.id !== place.id), place];
+      changed();
+      return { place };
+    },
+    'whereabouts/places/delete': (msg) => { db.places = db.places.filter((p) => p.id !== msg.place_id); changed(); return {}; },
     'whereabouts/days': (msg) => ({ days: historyDays().filter((d) => d.startsWith(msg.month || '')) }),
     'whereabouts/delete': (msg) => ({ deleted: (msg.times || []).length }),
     'whereabouts/settings': () => settingsResult(),

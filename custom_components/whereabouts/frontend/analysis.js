@@ -11,6 +11,8 @@ const CSS = `
                       border-radius: 8px; background: var(--card-background-color, #fff); color: var(--primary-text-color, #222); }
   .wa-an input.ort { width: 210px; font: inherit; font-size: 14px; padding: 7px 9px; border: 1px solid var(--divider-color, #ddd);
                      border-radius: 8px; background: var(--card-background-color, #fff); color: var(--primary-text-color, #222); }
+  .wa-an select.eigenerort { width: 100%; max-width: 420px; font: inherit; font-size: 14px; padding: 7px 9px; border: 1px solid var(--divider-color, #ddd);
+                             border-radius: 8px; background: var(--card-background-color, #fff); color: var(--primary-text-color, #222); }
   .wa-an input[type="range"] { flex: 1 1 160px; accent-color: var(--primary-color, #03a9f4); }
   .wa-an .knopf { font: inherit; font-size: 14px; padding: 7px 14px; border: 1px solid var(--divider-color, #ddd); border-radius: 18px;
                   background: none; color: var(--primary-color, #03a9f4); cursor: pointer; }
@@ -123,6 +125,34 @@ export function openAnalysis(S, P, D, card) {
   const dot = (id) => `<span class="punkt" style="width:10px;height:10px;border-radius:50%;background:${S.safeColor(person(id).color, '#888')}"></span>`;
   const placeText = () => `${state.lat.toFixed(5)}, ${state.lon.toFixed(5)}`;
 
+  // 0.9.0: own places (from the info); the chosen one counts only while centre and radius are still its own
+  const ownPlaces = () => (card._info && card._info.places) || [];
+  const chosenPlace = () => ownPlaces().find((p) => p.id === state.placeId
+    && Math.abs(Number(p.latitude) - state.lat) < 1e-7 && Math.abs(Number(p.longitude) - state.lon) < 1e-7
+    && clampRadius(p.radius) === state.radius);
+  const dayText = (s) => P.parseDate(s).toLocaleDateString(lang, { day: '2-digit', month: '2-digit', year: 'numeric' });
+  const validityText = (p) => (p.valid_from || p.valid_to
+    ? ` (${p.valid_from ? dayText(p.valid_from) : '…'} – ${p.valid_to ? dayText(p.valid_to) : '…'})` : '');
+  const usePlace = (id) => {
+    const place = ownPlaces().find((p) => p.id === id);
+    state.placeId = place ? place.id : '';
+    if (!place) return;
+    state.lat = Number(place.latitude);
+    state.lon = Number(place.longitude);
+    state.radius = clampRadius(place.radius);
+    // the period within the validity of the place
+    let from = place.valid_from && place.valid_from > state.from ? place.valid_from : state.from;
+    let to = place.valid_to && place.valid_to < state.to ? place.valid_to : state.to;
+    if (to > today) to = today;
+    if (from > to) {
+      from = place.valid_from || from;
+      to = place.valid_to && place.valid_to < today ? place.valid_to : today;
+      if (from > to) from = to;
+    }
+    state.from = from;
+    state.to = to;
+  };
+
   // Daily files the evaluation reads: days with data of each chosen person in the period
   const dailyFiles = () => {
     const byPerson = card._daysByPerson;
@@ -138,6 +168,10 @@ export function openAnalysis(S, P, D, card) {
     const files = dailyFiles();
     return {
       body: `
+      ${ownPlaces().length ? `<div class="abschnitt"><div class="titel">${esc(t('an_own_place'))}</div>
+        <select class="eigenerort" aria-label="${esc(t('an_own_place'))}"><option value="">${esc(t('an_own_place_none'))}</option>
+        ${ownPlaces().map((p) => `<option value="${esc(p.id)}"${chosenPlace() && chosenPlace().id === p.id ? ' selected' : ''}>${esc(p.name)}${esc(validityText(p))}</option>`).join('')}
+        </select>${chosenPlace() && (chosenPlace().valid_from || chosenPlace().valid_to) ? `<p class="hinweis">${esc(t('an_own_place_hint'))}</p>` : ''}</div>` : ''}
       <div class="abschnitt"><div class="titel">${esc(t('an_place'))}</div>
         <div class="zwei"><input class="ort" type="text" inputmode="decimal" value="${esc(placeText())}" aria-label="${esc(t('an_place'))}">
         ${card._map ? `<button type="button" class="knopf waehlen">${esc(t('an_pick'))}</button>` : ''}</div></div>
@@ -250,6 +284,12 @@ export function openAnalysis(S, P, D, card) {
         showCircle();
       });
       on('.waehlen', 'click', pick);
+      on('.eigenerort', 'change', (e) => {
+        usePlace(e.target.value);
+        error = '';
+        render();
+        showCircle();
+      });
       const radius = (value, again) => {
         state.radius = clampRadius(value);
         if (circle) circle.setRadius(state.radius);
@@ -313,6 +353,7 @@ export function openAnalysis(S, P, D, card) {
         radius: state.radius,
         min_minutes: state.minMinutes,
         count_short: state.countShort,
+        place: chosenPlace() ? chosenPlace().name : '',
       });
       files = [];
       view = 'running';

@@ -21,7 +21,7 @@ from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
 from homeassistant.util import dt as dt_util
 
-from . import analysis_api, api, downloads, jobs_api, journal_api, maintenance, settings_api
+from . import analysis_api, api, downloads, jobs_api, journal_api, maintenance, places_api, settings_api
 from .addresses import AddressJob
 from .analysis import AnalysisManager
 from .const import (
@@ -48,6 +48,7 @@ from .journal import Journal
 from .logger import LocationLogger
 from .maintenance import ZoneWatch
 from .nominatim import Nominatim
+from .places import Places
 from .settings import Settings
 from .storage import HistoryStorage
 
@@ -100,6 +101,7 @@ class Runtime:
     sensors: Any = None  # 0.9.0: SensorHub while the sensors are on
     # 0.9.0: name of the own place a stay on the way lies in ((person, date, stay) -> "" if none)
     place_name_of: Any = None
+    places: Places | None = None  # 0.9.0: own places
     js_url: str | None = None
     sensors_loaded: bool = False
     panel: bool = False
@@ -125,6 +127,10 @@ class Runtime:
             self.data_days = days
         async_dispatcher_send(hass, SIGNAL_INFO_CHANGED)
 
+    def places_changed(self, hass: HomeAssistant) -> None:
+        """Own places changed (0.9.0): the cards get them with the info, the sensors calculate again."""
+        async_dispatcher_send(hass, SIGNAL_INFO_CHANGED)
+
     def data_changed(self, hass: HomeAssistant, days: dict[str, list[str]] | None = None) -> None:
         """Stored data changed: tell the open cards to load again (event loop only).
 
@@ -143,6 +149,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     journal_api.async_register(hass)
     jobs_api.async_register(hass)
     analysis_api.async_register(hass)
+    places_api.async_register(hass)
     hass.http.register_view(downloads.DownloadView())
     return True
 
@@ -223,6 +230,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     runtime.addresses.journal = runtime.journal
     runtime.jobs = JobManager(hass, runtime)
     runtime.analysis = AnalysisManager(hass, runtime)
+    runtime.places = Places(hass)
+    await runtime.places.async_load()
+    places = runtime.places
+    runtime.place_name_of = lambda person, date, stay: places.name_of(
+        person, date, stay.state, stay.latitude, stay.longitude
+    )
     runtime.addresses.on_finished = lambda state: hass.async_create_task(runtime.jobs.async_address_finished(state))
     await runtime.async_refresh_known(hass)
 

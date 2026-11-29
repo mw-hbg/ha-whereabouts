@@ -419,6 +419,7 @@ export default (ctx, Base) => {
       if (c.custom === 'base' && this._admin) this._base(box);
       if (c.custom === 'rights') this._rights(box);
       if (c.custom === 'sensors' && this._admin) this._sensors(box);
+      if (c.custom === 'places' && this._admin) this._placesSection(box);
       if (c.custom === 'data') this._dataSection(box);
       if (c.custom === 'maintenance' && this._admin) this._maintenanceSection(box);
       if (c.custom === 'tasks' && this._admin) this._tasksSection(box);

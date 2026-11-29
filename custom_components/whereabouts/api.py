@@ -148,6 +148,8 @@ def build_info(hass: HomeAssistant, user: User | None) -> dict[str, Any]:
         "panel_shown": bool(runtime.options.get(CONF_PANEL, True)),
         "panel_url": "/" + PANEL_URL,
         "today": dt_util.now().strftime("%Y-%m-%d"),
+        # 0.9.0: own places this user may see
+        "places": runtime.places.visible(history_allowed, bool(user and user.is_admin)) if runtime.places else [],
         "data_version": runtime.data_version,
         # 0.7.5: the days the last change touched - only for persons this user may see (None = reload everything)
         "data_change": {

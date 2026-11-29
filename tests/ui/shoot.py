@@ -369,6 +369,72 @@ class Shooter:
             context.close()
         print(f"  {name}", flush=True)
 
+    def _check_places(self, device: str, theme: str) -> None:
+        """Own places (0.9.0): the list and the dialog with its map; the name of a place in the history."""
+        name = f"settings-places_{device}_{theme}"
+        self.current = name
+        context = self._context(device, theme)
+        page = context.new_page()
+        self._wire(page)
+
+        def fail(text: str) -> None:
+            self._note("placescheck", f"{name}: {text}")
+
+        try:
+            self._load(page, "settings", theme)
+            page.evaluate(
+                """() => {
+                    const box = document.querySelector('whereabouts-settings .felder[data-kat="places"]');
+                    const kat = box && box.closest('.kat');
+                    if (kat && kat.classList.contains('zu')) kat.querySelector('.kat-kopf').click();
+                }"""
+            )
+            try:
+                page.wait_for_selector(".wa-set .orte-zeile", state="visible", timeout=10000)
+            except PlaywrightError:
+                fail("no list of places")
+                return
+            if len(page.query_selector_all(".wa-set .orte-zeile")) != 2:
+                fail("not the two places of the mock")
+            page.eval_on_selector(".wa-set .orte-liste", "(el) => el.scrollIntoView({ block: 'center' })")
+            self._settle(page)
+            self._shot(page, f"{name}-list")
+            page.click(".wa-set .orte-zeile .orte-bearbeiten")
+            try:
+                page.wait_for_selector(".wa-set .orte-fenster .leaflet-container", state="visible", timeout=10000)
+            except PlaywrightError:
+                fail("the dialog has no map")
+                return
+            self._settle(page)
+            self._shot(page, f"{name}-dialog")
+            page.fill(".wa-set .orte-fenster .orte-radius", "5")
+            if not page.query_selector(".wa-set .orte-fenster [data-wahl='ok'][disabled]"):
+                fail("a wrong radius does not block saving")
+            page.click(".wa-set .orte-fenster [data-wahl='cancel']")
+            # the history card names the stay in the café
+            self._load(page, "history", theme)
+            found = page.evaluate(
+                """async () => {
+                    const cards = [];
+                    const find = (root) => {
+                        root.querySelectorAll('whereabouts-history-card').forEach((c) => cards.push(c));
+                        for (const el of root.querySelectorAll('*')) if (el.shadowRoot) find(el.shadowRoot);
+                    };
+                    find(document);
+                    const card = cards[0];
+                    const day = (n) => new Date(Date.now() - n * 86400000).toLocaleDateString('sv');
+                    await card._setPeriod(day(2), day(0), 'days');
+                    return card._points.some((p) => p.place === 'Lieblingscafé');
+                }"""
+            )
+            if not found:
+                fail("no stay shows the name of the own place")
+        except PlaywrightError as err:
+            self._note("harness", f"{name}: {str(err).splitlines()[0]}")
+        finally:
+            context.close()
+        print(f"  {name}", flush=True)
+
     def _check_analysis(self, device: str, theme: str) -> None:
         """Evaluation of a place (0.8.0): the window, choosing the circle on the map, the result and a file."""
         name = f"history-analysis_{device}_{theme}"
@@ -500,6 +566,10 @@ class Shooter:
             if not only or only == f"settings-tasks_{device}_{theme}":
                 self._check_tasks(device, theme)
                 count += 1
+        for device, theme in (("pc", "light"), ("phone", "dark")):
+            if not only or only == f"settings-places_{device}_{theme}":
+                self._check_places(device, theme)
+                count += 2
         for device, theme in (("pc", "light"), ("phone", "dark"), ("phone-landscape", "light")):
             if not only or only == f"history-picker_{device}_{theme}":
                 self._check_picker(device, theme)

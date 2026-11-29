@@ -58,6 +58,8 @@ def _names(hass: HomeAssistant, persons: list[str]) -> dict[str, str]:
         vol.Required("radius"): vol.All(vol.Coerce(int), vol.Range(min=RADIUS_MIN, max=RADIUS_MAX)),
         vol.Optional("min_minutes", default=10): vol.All(vol.Coerce(int), vol.Range(min=0, max=MAX_MINUTES)),
         vol.Optional("count_short", default=False): bool,
+        # 0.9.0: name of the own place that was chosen (shown in the header of the files)
+        vol.Optional("place", default=""): vol.All(str, vol.Length(max=60)),
     }
 )
 @websocket_api.async_response
@@ -83,6 +85,7 @@ async def ws_start(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
         "radius": msg["radius"],
         "min_minutes": msg["min_minutes"],
         "count_short": msg["count_short"],
+        "place": msg["place"].strip(),
     }
     run = await manager.async_start(connection.user.id, params)
     connection.send_result(msg["id"], run.status_dict())

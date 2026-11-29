@@ -175,7 +175,7 @@ export function defineHistoryCard(S, D) {
         return;
       }
       const sig = JSON.stringify([info.available, info.history_card, info.persons, { ...(info.settings || {}), zones_in: null },
-        info.panel_shown, info.is_admin, info.locked_keys]);
+        info.panel_shown, info.is_admin, info.locked_keys, info.places || []]);
       if (sig === this._infoSig) {
         // stored data changed elsewhere (import, data maintenance, deleting): load again
         if (this._ready && info.data_version !== this._dataVersion) {
@@ -192,6 +192,7 @@ export function defineHistoryCard(S, D) {
           this._info = info;
           this._applyConfig();
           this._zoneSignature = '';
+          this._placeSignature = null;
           if (this._map) { this._drawZones(); this._showLegend(); }
         }
         return;
@@ -236,6 +237,8 @@ export function defineHistoryCard(S, D) {
       this._heatLayer = null;
       this._zoneLayer = null;
       this._zoneSignature = '';
+      this._placeLayer = null;
+      this._placeSignature = '';
       this._ready = false;
       this.innerHTML = '';
     }
@@ -363,6 +366,7 @@ export function defineHistoryCard(S, D) {
       this._rest = this._interval;
       this._renderCountdown();
       this._selected.clear();
+      this._drawPlaces();
       await this._load({ fit: true });
     }
 
@@ -466,6 +470,7 @@ export function defineHistoryCard(S, D) {
     }
 
     _placeText(p) {
+      if (p.place) return p.place;
       const place = S.placeText(this._t, p.state);
       return p.state === 'not_home' && p.address ? `${place} – ${p.address}` : place;
     }
@@ -848,7 +853,26 @@ export function defineHistoryCard(S, D) {
       if (changed && this._points.length) this._drawMap(false);
     }
 
+    // 0.9.0: own places valid in the period, with the zones (legend switch "Show zones")
+    _drawPlaces() {
+      if (!this._map) return;
+      const places = (this._info && this._info.places) || [];
+      const shown = this._config.show_zones && places.length;
+      const signature = shown ? JSON.stringify([this._date, this._to, this._config.zone_color, places]) : '';
+      if (signature === this._placeSignature) return;
+      this._placeSignature = signature;
+      if (!shown) {
+        if (this._placeLayer) this._map.removeLayer(this._placeLayer);
+        this._placeLayer = null;
+        return;
+      }
+      this._placeLayer = S.drawPlaces(this._map, this._placeLayer, places, this._date, this._to,
+        this._persons.map((p) => p.id), this._config.zone_color);
+      this._placeLayer.eachLayer((layer) => layer.bringToBack && layer.bringToBack());
+    }
+
     _drawZones() {
+      this._drawPlaces();
       const signature = S.zoneSignature(this._hass, this._config);
       if (signature === this._zoneSignature && (this._zoneLayer || !this._config.show_zones)) return;
       this._zoneSignature = signature;
@@ -926,6 +950,8 @@ export function defineHistoryCard(S, D) {
         person, date: s.date || day, time: s.start, end: s.end, state: s.state,
         lat: s.latitude, lon: s.longitude, address: s.address, times: s.times,
         offset: s.offset || '', end_offset: s.end_offset || s.offset || '', tz: s.tz || '',
+        // 0.9.0: name of the own place on the way
+        place: S.placeFor((this._info && this._info.places) || [], person, s.date || day, s.latitude, s.longitude, s.state),
       }));
       if (partial) {
         points.push(...this._points.filter((p) => !partial.some(([id, day]) => id === p.person && day === p.date)));
@@ -1315,7 +1341,7 @@ export function defineHistoryCard(S, D) {
       line.className = 'ortzeile';
       const place = document.createElement('div');
       place.className = 'ort';
-      place.textContent = away ? p.address : S.placeText(t, p.state);
+      place.textContent = p.place || (away ? p.address : S.placeText(t, p.state));
       line.appendChild(place);
       if (this._config.map_link !== 'none') {
         const link = document.createElement('a');

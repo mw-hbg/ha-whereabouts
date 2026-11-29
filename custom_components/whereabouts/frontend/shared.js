@@ -365,6 +365,45 @@ export function drawZones(map, oldLayer, hass, config, t) {
   return layer;
 }
 
+// 0.9.0: own places. A stay on the way inside a place valid on that day gets its name (zones always win:
+// only stays outside every zone are "not_home"); of several places the nearest (measured in its radius) wins.
+export function placeValid(place, from, to = from) {
+  return (!place.valid_from || place.valid_from <= to) && (!place.valid_to || from <= place.valid_to);
+}
+
+export function placeFor(places, person, date, lat, lon, state = 'not_home') {
+  if (state !== 'not_home' || !Array.isArray(places) || !places.length) return '';
+  const la = Number(lat);
+  const lo = Number(lon);
+  if (lat == null || lon == null || !Number.isFinite(la) || !Number.isFinite(lo)) return '';
+  let best = '';
+  let bestShare = 2;
+  places.forEach((place) => {
+    if (place.persons && place.persons.length && !place.persons.includes(person)) return;
+    if (!placeValid(place, date)) return;
+    const share = distanceM(la, lo, Number(place.latitude), Number(place.longitude)) / Math.max(1, Number(place.radius) || 1);
+    if (share <= 1 && share < bestShare) { best = place.name; bestShare = share; }
+  });
+  return best;
+}
+
+// The circles of the places valid in the period (dashed, so they differ from zones); returns the new layer.
+export function drawPlaces(map, oldLayer, places, from, to, persons, color) {
+  const L = window.L;
+  if (oldLayer) map.removeLayer(oldLayer);
+  const layer = L.layerGroup().addTo(map);
+  (places || []).filter((place) => placeValid(place, from, to)
+    && (!place.persons || !place.persons.length || place.persons.some((p) => persons.includes(p)))).forEach((place) => {
+    const c = safeColor(color, '#7B1FA2');
+    L.circle([Number(place.latitude), Number(place.longitude)], {
+      radius: Number(place.radius) || 100, color: c, weight: 1.5, opacity: 0.8, dashArray: '6 5', fillColor: c, fillOpacity: 0.06, interactive: false,
+    }).addTo(layer).bindTooltip(escapeHtml(place.name), {
+      permanent: true, direction: 'center', offset: [0, 14], className: 'zonen-name',
+    });
+  });
+  return layer;
+}
+
 // Zone names only from a zoom level on (class on the map container).
 export function watchZoneNames(map, container, config) {
   const apply = () => container.classList.toggle('zonen-aus', map.getZoom() < Number(config.zone_names_zoom || 14));

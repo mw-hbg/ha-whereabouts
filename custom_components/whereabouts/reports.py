@@ -22,6 +22,7 @@ from .pdf import PAGE_HEIGHT, PAGE_WIDTH, PdfDocument, fit, wrap
 LABELS: dict[str, dict[str, str]] = {
     "de": {
         "title": "Orts-Auswertung",
+        "place": "Ort",
         "center": "Mittelpunkt",
         "radius": "Radius",
         "period": "Zeitraum",
@@ -55,6 +56,7 @@ LABELS: dict[str, dict[str, str]] = {
     },
     "en": {
         "title": "Place evaluation",
+        "place": "Place",
         "center": "Centre",
         "radius": "Radius",
         "period": "Period",
@@ -145,6 +147,7 @@ def report(run: Run, group: str, names: dict[str, str], language: str) -> dict[s
     if stamp and _german(language):
         stamp = f"{date_text(stamp[:10], language)} {stamp[11:]}"
     selection = [
+        *([(lab["place"], params["place"])] if params.get("place") else []),
         (lab["center"], f"{params['latitude']:.5f}, {params['longitude']:.5f}"),
         (lab["radius"], f"{int(params['radius'])} m"),
         (lab["period"], f"{date_text(params['from'], language)} – {date_text(params['to'], language)}"),

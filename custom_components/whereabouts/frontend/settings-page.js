@@ -69,6 +69,8 @@ const ADMIN = [
     { key: 'address_source', sel: (t) => sel(['phone_osm', 'phone', 'osm', 'off'].map((v) => ({ value: v, label: t(`opt_address_${v}`) }))) },
     { key: 'address_max_distance', sel: num(10, 5000, 10, 'm'), hideWhen: (o) => o.address_source === 'osm' || o.address_source === 'off' },
   ], custom: 'sensors' },
+  // 0.9.0: own places (names for stays on the way, places for the evaluation)
+  { id: 'places', icon: 'mdi:map-marker-star-outline', custom: 'places' },
   // 0.9.0: sensors per recorded person and of the history
   { id: 'ha_sensors', icon: 'mdi:gauge', reset: ['sensors'], options: [
     { key: 'sensors', sel: B, label: 'st_ha_sensors', info: 'si_ha_sensors' },
@@ -138,7 +140,7 @@ async function ensureSelector() {
 
 // The page is put together from these parts (settings-<name>.js), each a class
 // extending the one before. Loaded with the same "?v=<version>" as this file.
-const PARTS = ['values', 'layout', 'fields', 'persons', 'map', 'zones', 'admin', 'users', 'data', 'maintenance', 'tasks', 'journal', 'diagnostics', 'dialogs'];
+const PARTS = ['values', 'layout', 'fields', 'persons', 'map', 'zones', 'admin', 'users', 'data', 'maintenance', 'tasks', 'journal', 'diagnostics', 'places', 'dialogs'];
 
 export async function defineSettingsPage(S, D) {
   if (customElements.get('whereabouts-settings')) return;

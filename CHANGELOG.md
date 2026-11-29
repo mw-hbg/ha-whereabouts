@@ -2,10 +2,12 @@
 
 ## Unreleased
 
+- New: sensors (on by default, Administration → Sensors). Per recorded person a device "Whereabouts <name>" with: stay since, distance today and this month (as the crow flies, like the history card), time in every zone today (a new zone gets its sensor, a deleted one loses it), time on the way today, places today (stays of at least 10 minutes) and last address. A device "Whereabouts" with the size of the history and the missing addresses (diagnostic). The values come from the daily files and survive a restart; they follow every stored point, changes of the data, every 5 minutes and midnight. "Last address" is disabled at first: every Home Assistant user sees sensors and the recorder stores them. Switched off, all entities and devices are removed; a person no longer recorded loses theirs.
 - Changed: pictures of the persons (and their initials) are rounded squares like in current Home Assistant – in "Where is…?" (list, info window, map pins), in the history card and in the settings.
 
 ---
 
+- Neu: Sensoren (standardmäßig an, Verwaltung → Sensoren). Je aufgezeichneter Person ein Gerät „Whereabouts <Name>“ mit: Aufenthalt seit, Strecke heute und diesen Monat (Luftlinie, wie in der Verlaufskarte), Zeit in jeder Zone heute (eine neue Zone bekommt ihren Sensor, eine gelöschte verliert ihn), Zeit unterwegs heute, Orte heute (Aufenthalte ab 10 Minuten) und Letzte Adresse. Ein Gerät „Whereabouts“ mit der Größe des Verlaufs und den fehlenden Adressen (Diagnose). Die Werte kommen aus den Tagesdateien und überstehen einen Neustart; sie folgen jedem gespeicherten Punkt, Änderungen der Daten, alle 5 Minuten und um Mitternacht. „Letzte Adresse“ ist zunächst deaktiviert: Sensoren sieht jeder Benutzer von Home Assistant, und der Recorder speichert sie. Ausgeschaltet werden alle Entitäten und Geräte entfernt; eine Person, die nicht mehr aufgezeichnet wird, verliert ihre.
 - Geändert: Bilder der Personen (und ihre Initialen) sind abgerundete Quadrate wie im aktuellen Home Assistant – in „Wo ist…?“ (Liste, Infofenster, Kartenmarker), in der Verlaufskarte und in den Einstellungen.
 
 ## 0.8.1

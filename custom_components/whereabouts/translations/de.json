@@ -136,5 +136,36 @@
         "admins": "Nur Administratoren"
       }
     }
+  },
+  "entity": {
+    "sensor": {
+      "stay_since": {
+        "name": "Aufenthalt seit"
+      },
+      "last_address": {
+        "name": "Letzte Adresse"
+      },
+      "distance_today": {
+        "name": "Strecke heute"
+      },
+      "distance_month": {
+        "name": "Strecke diesen Monat"
+      },
+      "time_away_today": {
+        "name": "Zeit unterwegs heute"
+      },
+      "places_today": {
+        "name": "Orte heute"
+      },
+      "time_in_zone": {
+        "name": "Zeit in {zone} heute"
+      },
+      "history_size": {
+        "name": "Größe des Verlaufs"
+      },
+      "missing_addresses": {
+        "name": "Fehlende Adressen"
+      }
+    }
   }
 }

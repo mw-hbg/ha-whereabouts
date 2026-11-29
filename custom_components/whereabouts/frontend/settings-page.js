@@ -69,6 +69,10 @@ const ADMIN = [
     { key: 'address_source', sel: (t) => sel(['phone_osm', 'phone', 'osm', 'off'].map((v) => ({ value: v, label: t(`opt_address_${v}`) }))) },
     { key: 'address_max_distance', sel: num(10, 5000, 10, 'm'), hideWhen: (o) => o.address_source === 'osm' || o.address_source === 'off' },
   ], custom: 'sensors' },
+  // 0.9.0: sensors per recorded person and of the history
+  { id: 'ha_sensors', icon: 'mdi:gauge', reset: ['sensors'], options: [
+    { key: 'sensors', sel: B, label: 'st_ha_sensors', info: 'si_ha_sensors' },
+  ] },
   { id: 'data', icon: 'mdi:swap-vertical', custom: 'data', everyone: true },
   { id: 'maintenance', icon: 'mdi:database-cog', custom: 'maintenance' },
   // 0.7.5: log and trash as a category of their own; "Keep the trash" is drawn below the intro (late)

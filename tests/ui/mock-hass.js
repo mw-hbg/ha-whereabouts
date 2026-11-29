@@ -88,7 +88,7 @@ const CATEGORIES = Object.keys(FACTORY);
 const OPTION_DEFAULTS = {
   persons: [], record_persons: [], min_interval: 60, same_place_distance: 50, max_gps_accuracy: 100, retention_days: 0, trash_days: 30,
   address_source: 'phone_osm', address_max_distance: 150, address_sensors: {}, panel: true, panel_title: '',
-  panel_icon: 'mdi:map-marker-radius', carto_api_key: '',
+  panel_icon: 'mdi:map-marker-radius', carto_api_key: '', sensors: true,
 };
 
 function createBackend(userKey) {

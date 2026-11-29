@@ -39,6 +39,7 @@ from .const import (
     CONF_RECORD_PERSONS,
     CONF_RETENTION_DAYS,
     CONF_SAME_PLACE_DISTANCE,
+    CONF_SENSORS,
     CONF_TRASH_DAYS,
     DEFAULT_OPTIONS,
     DOMAIN,
@@ -79,6 +80,7 @@ OPTIONS_SCHEMA = vol.Schema(
         vol.Optional(CONF_PANEL_TITLE): vol.All(str, vol.Length(max=40)),
         vol.Optional(CONF_PANEL_ICON): vol.All(str, vol.Match(r"^(mdi:[a-z0-9-]{1,60})?$")),
         vol.Optional(CONF_CARTO_KEY): vol.All(str, vol.Length(max=200), vol.Match(r"^[A-Za-z0-9_-]*$")),
+        vol.Optional(CONF_SENSORS): bool,
     }
 )
 

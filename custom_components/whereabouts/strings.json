@@ -136,5 +136,36 @@
         "admins": "Administrators only"
       }
     }
+  },
+  "entity": {
+    "sensor": {
+      "stay_since": {
+        "name": "Stay since"
+      },
+      "last_address": {
+        "name": "Last address"
+      },
+      "distance_today": {
+        "name": "Distance today"
+      },
+      "distance_month": {
+        "name": "Distance this month"
+      },
+      "time_away_today": {
+        "name": "Time on the way today"
+      },
+      "places_today": {
+        "name": "Places today"
+      },
+      "time_in_zone": {
+        "name": "Time in {zone} today"
+      },
+      "history_size": {
+        "name": "Size of the history"
+      },
+      "missing_addresses": {
+        "name": "Missing addresses"
+      }
+    }
   }
 }

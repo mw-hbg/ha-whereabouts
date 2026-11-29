@@ -9,6 +9,7 @@ from datetime import datetime
 
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import CALLBACK_TYPE, Event, EventStateChangedData, HomeAssistant, State, callback
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_track_state_change_event, async_track_time_change
 from homeassistant.util import dt as dt_util
 
@@ -23,6 +24,7 @@ from .const import (
     CONF_MIN_INTERVAL,
     CONF_RECORD_PERSONS,
     GEOCODE_WAIT_SECONDS,
+    SIGNAL_POINT_STORED,
 )
 from .geo import find_address_sensor, phone_address, position_for
 from .nominatim import Nominatim
@@ -131,6 +133,8 @@ class LocationLogger:
                 await self.hass.async_add_executor_job(self.storage.add_point, key, point)
             except (OSError, ValueError):
                 _LOGGER.exception("Could not store the position of %s", entity_id)
+                return
+        async_dispatcher_send(self.hass, SIGNAL_POINT_STORED, entity_id)  # 0.9.0: the sensors follow
 
     async def _address(self, entity_id: str, lat: float, lon: float) -> str:
         source = self.options[CONF_ADDRESS_SOURCE]

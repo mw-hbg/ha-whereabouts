@@ -6,6 +6,7 @@ import logging
 import os
 from dataclasses import dataclass, field
 from datetime import timedelta
+from typing import Any
 
 from homeassistant.components import frontend, panel_custom
 from homeassistant.components.frontend import add_extra_js_url, remove_extra_js_url
@@ -30,6 +31,7 @@ from .const import (
     CONF_PANEL_TITLE,
     CONF_RETENTION_DAYS,
     CONF_SAME_PLACE_DISTANCE,
+    CONF_SENSORS,
     DEFAULT_OPTIONS,
     DOMAIN,
     FRONTEND_URL_BASE,
@@ -50,6 +52,7 @@ from .settings import Settings
 from .storage import HistoryStorage
 
 _LOGGER = logging.getLogger(__name__)
+PLATFORMS = ["sensor"]
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 DATA_STATIC = f"{DOMAIN}_static_registered"
@@ -94,7 +97,11 @@ class Runtime:
     journal: Journal | None = None  # 0.7.3: log and trash of the data maintenance
     jobs: JobManager | None = None  # 0.7.10: background jobs (maintenance, export, import from the recorder)
     analysis: AnalysisManager | None = None  # 0.8.0: evaluation of a place (one per user)
+    sensors: Any = None  # 0.9.0: SensorHub while the sensors are on
+    # 0.9.0: name of the own place a stay on the way lies in ((person, date, stay) -> "" if none)
+    place_name_of: Any = None
     js_url: str | None = None
+    sensors_loaded: bool = False
     panel: bool = False
     # Raised whenever stored data changes outside the live recording (import,
     # data maintenance, deleting, addresses): open cards then load again.
@@ -254,6 +261,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     entry.async_on_unload(async_track_time_change(hass, _expire_trash, hour=3, minute=27, second=0))
     if options.get(CONF_RETENTION_DAYS):
         entry.async_on_unload(async_track_time_change(hass, _retention, hour=3, minute=17, second=0))
+    # 0.9.0: sensors (on by default); switched off, their entities and devices are removed
+    if options.get(CONF_SENSORS, True):
+        await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+        runtime.sensors_loaded = True
+    else:
+        from .sensor import async_remove_all  # noqa: PLC0415 - only needed when switched off
+
+        async_remove_all(hass, entry)
     async_dispatcher_send(hass, SIGNAL_INFO_CHANGED)  # open cards follow the new options
     return True
 
@@ -297,6 +312,8 @@ async def _options_updated(hass: HomeAssistant, entry: ConfigEntry) -> None:
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     runtime: Runtime = entry.runtime_data
+    if runtime.sensors_loaded and not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
+        return False
     runtime.logger.stop()
     if runtime.addresses:
         await runtime.addresses.async_stop()

@@ -30,6 +30,7 @@ CONF_PANEL = "panel"  # entry in the sidebar
 CONF_PANEL_TITLE = "panel_title"  # empty = "Standorte" / "Whereabouts" by system language
 CONF_PANEL_ICON = "panel_icon"
 CONF_CARTO_KEY = "carto_api_key"  # for everybody; a card may have its own
+CONF_SENSORS = "sensors"  # 0.9.0: sensors per recorded person and of the history
 
 ADDRESS_SOURCE_OFF = "off"
 ADDRESS_SOURCE_PHONE = "phone"
@@ -71,6 +72,7 @@ DEFAULT_OPTIONS: dict = {
     CONF_PANEL_TITLE: "",
     CONF_PANEL_ICON: "mdi:map-marker-radius",
     CONF_CARTO_KEY: "",
+    CONF_SENSORS: True,
 }
 
 # Waiting for a fresh phone geocoding after a position update
@@ -88,6 +90,8 @@ FRONTEND_URL_BASE = "/whereabouts_static"
 
 # Sent whenever what the cards show may have changed (options, imports)
 SIGNAL_INFO_CHANGED = f"{DOMAIN}_info_changed"
+# 0.9.0: the live recording stored a point (argument: the person entity id)
+SIGNAL_POINT_STORED = f"{DOMAIN}_point_stored"
 CARDS_FILE = "whereabouts-cards.js"
 PANEL_FILE = "whereabouts-panel.js"
 PANEL_URL = "whereabouts"  # /whereabouts, /whereabouts/history, /whereabouts/settings

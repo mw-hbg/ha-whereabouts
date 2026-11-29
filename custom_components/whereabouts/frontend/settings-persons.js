@@ -315,7 +315,7 @@ export default (ctx, Base) => {
             ctx.fillRect(0, 0, SIZE, SIZE);
             ctx.drawImage(img, view.x, view.y, img.width * view.scale, img.height * view.scale);
           };
-          // keep the circle (the whole crop area) covered
+          // keep the rounded square (the whole crop area) covered
           const clamp = () => {
             const w = img.width * view.scale;
             const h = img.height * view.scale;

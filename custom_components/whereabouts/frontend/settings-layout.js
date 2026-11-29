@@ -19,6 +19,7 @@ export default (ctx, Base) => {
     // "Users" only with other users (administrators) or as "your rights" (everybody else).
     _showAdminCategory(c) {
       if (c.id === 'rights') return this._admin ? this._hasOtherUsers() : true;
+      if (c.tasks && this._tasksActive) return this._admin && this._tasksActive(); // 0.9.1: only when something runs or is open
       return this._admin || c.everyone;
     }
 
@@ -82,7 +83,7 @@ export default (ctx, Base) => {
       this._wire();
       this._showDrafts();
       this._showSuccess();
-      this._askNewUsers().then(() => this._askZoneChanges()).then(() => this._askRecorderOffer());
+      this._askNewUsers().then(() => this._askZoneChanges()).then(() => this._askPlaceChanges()).then(() => this._askRecorderOffer());
       requestAnimationFrame(() => { this._restoreAnchor(anchor); this._noteAnchor(); });
     }
 
@@ -594,6 +595,13 @@ export default (ctx, Base) => {
             .then((ok) => { if (ok && f.redraw) this._rerenderCategory(c.id); return ok; }),
             { kind: 'personal', scope: this._scope, user: this._user && this._user.id, category: c.id, key: f.key, label: t(`st_${f.key}`) });
           if (fixed && !locked) row.classList.add('fest');
+        }
+        if (f.hint) { // 0.9.1: a short text that is always visible below the field
+          const el = document.createElement('div');
+          el.className = 'klein notiz';
+          el.style.cssText = 'grid-column:1 / -1;margin-top:4px';
+          el.textContent = t(f.hint);
+          row.appendChild(el);
         }
         row.dataset.key = f.key;
         if (f.needs) row.dataset.needs = f.needs;

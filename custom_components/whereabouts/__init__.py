@@ -233,6 +233,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     runtime.places = Places(hass)
     await runtime.places.async_load()
     places = runtime.places
+    runtime.zones.places = places  # 0.9.1: old positions of zones become own places
+    runtime.zones.on_change = lambda: runtime.places_changed(hass)
+    logger.places = places  # 0.9.1: new points on the way inside a place get its name
     runtime.place_name_of = lambda person, date, stay: places.name_of(
         person, date, stay.state, stay.latitude, stay.longitude
     )
@@ -247,6 +250,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     hass.data[DOMAIN] = runtime
     entry.runtime_data = runtime
     logger.start()
+    runtime.zones.start()
     await runtime.addresses.async_load()  # a job that was running goes on
     await runtime.jobs.async_load()
     entry.async_on_unload(entry.add_update_listener(_options_updated))
@@ -328,6 +332,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if runtime.sensors_loaded and not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
         return False
     runtime.logger.stop()
+    if runtime.zones:
+        runtime.zones.stop()
     if runtime.addresses:
         await runtime.addresses.async_stop()
     if runtime.jobs:

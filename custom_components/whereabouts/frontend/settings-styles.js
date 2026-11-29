@@ -108,7 +108,7 @@ export const CSS = `
   /* 0.7.10: group "Open tasks" */
   .wa-set .aufgaben { display: flex; flex-direction: column; gap: 10px; }
   .wa-set .aufgabe { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: 1px solid var(--divider-color); border-radius: 10px; }
-  .wa-set .aufgabe-text { font-size: 14px; line-height: 1.5; }
+  .wa-set .aufgabe-text { font-size: 14px; line-height: 1.5; white-space: pre-line; }
   .wa-set .aufgabe-aktionen { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .wa-set .aufgabe .knopf { width: auto; }
   .wa-set .aufgaben .adressauftrag:empty, .wa-set .aufgaben .job:empty, .wa-set .aufgaben .offene:empty { display: none; }
@@ -336,8 +336,8 @@ export const CSS = `
   .wa-set .zuschnitt { position: relative; width: 280px; height: 280px; max-width: 100%; margin: 0 auto; border-radius: 12px; overflow: hidden;
                        background: #222; touch-action: none; cursor: grab; user-select: none; }
   .wa-set .zuschnitt canvas { display: block; width: 100%; height: 100%; }
-  .wa-set .zuschnitt .maske { position: absolute; inset: 0; pointer-events: none;
-                              background: radial-gradient(circle closest-side at center, transparent 99.5%, rgba(0,0,0,.55) 100%); }
+  .wa-set .zuschnitt .maske { position: absolute; inset: 0; pointer-events: none; border-radius: 28%;
+                              box-shadow: 0 0 0 400px rgba(0,0,0,.55); outline: 2px solid rgba(255,255,255,.7); outline-offset: -2px; }
   .wa-set .zoomzeile { display: flex; align-items: center; gap: 10px; margin: 12px auto 0; max-width: 280px; }
   .wa-set .zoomzeile input { flex: 1 1 auto; accent-color: var(--primary-color); }
   /* Users: one table */

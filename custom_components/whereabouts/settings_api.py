@@ -269,6 +269,10 @@ async def ws_get(hass: HomeAssistant, connection: websocket_api.ActiveConnection
             "address": _address_info(hass, runtime, base),
             # zones created, changed, renamed or removed since the data was last checked
             "zone_changes": (await runtime.zones.async_changes())[0] if runtime.zones else [],
+            # 0.9.1: own places changed since the data was last checked; zones kept as own places
+            "place_changes": runtime.places.changes() if runtime.places else [],
+            "place_names": sorted(runtime.places.names()) if runtime.places else [],
+            "zone_history": list(runtime.zones.hints) if runtime.zones else [],
             "address_job": runtime.addresses.status() if runtime.addresses else {"status": "idle"},
             # 0.7.10: background job, open tasks, offer to import from the recorder
             "job": runtime.jobs.status() if runtime.jobs else {"status": "idle"},

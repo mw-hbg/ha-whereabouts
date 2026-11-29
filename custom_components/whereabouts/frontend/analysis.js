@@ -127,14 +127,21 @@ export function openAnalysis(S, P, D, card) {
 
   // 0.9.0: own places (from the info); the chosen one counts only while centre and radius are still its own
   const ownPlaces = () => (card._info && card._info.places) || [];
-  const chosenPlace = () => ownPlaces().find((p) => p.id === state.placeId
+  // 0.9.1: the zones of Home Assistant can be chosen, too (former zones are own places)
+  const haZones = () => Object.values((card._hass && card._hass.states) || {})
+    .filter((st) => st.entity_id.startsWith('zone.') && !st.attributes.passive && st.attributes.latitude !== undefined && st.attributes.radius)
+    .map((st) => ({ id: `zone:${st.entity_id}`, name: st.attributes.friendly_name || st.entity_id, latitude: st.attributes.latitude,
+      longitude: st.attributes.longitude, radius: st.attributes.radius, valid_from: '', valid_to: '', zone: true }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const choices = () => [...haZones(), ...ownPlaces()];
+  const chosenPlace = () => choices().find((p) => p.id === state.placeId
     && Math.abs(Number(p.latitude) - state.lat) < 1e-7 && Math.abs(Number(p.longitude) - state.lon) < 1e-7
     && clampRadius(p.radius) === state.radius);
   const dayText = (s) => P.parseDate(s).toLocaleDateString(lang, { day: '2-digit', month: '2-digit', year: 'numeric' });
   const validityText = (p) => (p.valid_from || p.valid_to
     ? ` (${p.valid_from ? dayText(p.valid_from) : '…'} – ${p.valid_to ? dayText(p.valid_to) : '…'})` : '');
   const usePlace = (id) => {
-    const place = ownPlaces().find((p) => p.id === id);
+    const place = choices().find((p) => p.id === id);
     state.placeId = place ? place.id : '';
     if (!place) return;
     state.lat = Number(place.latitude);
@@ -168,9 +175,10 @@ export function openAnalysis(S, P, D, card) {
     const files = dailyFiles();
     return {
       body: `
-      ${ownPlaces().length ? `<div class="abschnitt"><div class="titel">${esc(t('an_own_place'))}</div>
+      ${choices().length ? `<div class="abschnitt"><div class="titel">${esc(t('an_own_place'))}</div>
         <select class="eigenerort" aria-label="${esc(t('an_own_place'))}"><option value="">${esc(t('an_own_place_none'))}</option>
-        ${ownPlaces().map((p) => `<option value="${esc(p.id)}"${chosenPlace() && chosenPlace().id === p.id ? ' selected' : ''}>${esc(p.name)}${esc(validityText(p))}</option>`).join('')}
+        ${[[t('an_group_zones'), haZones()], [t('an_group_places'), ownPlaces()]].filter(([, list]) => list.length)
+          .map(([label, list]) => `<optgroup label="${esc(label)}">${list.map((p) => `<option value="${esc(p.id)}"${chosenPlace() && chosenPlace().id === p.id ? ' selected' : ''}>${esc(p.name)}${esc(validityText(p))}</option>`).join('')}</optgroup>`).join('')}
         </select>${chosenPlace() && (chosenPlace().valid_from || chosenPlace().valid_to) ? `<p class="hinweis">${esc(t('an_own_place_hint'))}</p>` : ''}</div>` : ''}
       <div class="abschnitt"><div class="titel">${esc(t('an_place'))}</div>
         <div class="zwei"><input class="ort" type="text" inputmode="decimal" value="${esc(placeText())}" aria-label="${esc(t('an_place'))}">

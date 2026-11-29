@@ -103,7 +103,7 @@ class VisitBuilder:
         start_m = moment(day, stay.start, stay.offset)
         end_clock = stay.end or stay.start
         end_m = max(start_m, moment(day, end_clock, stay.end_offset or stay.offset))
-        address = stay.address if stay.state == "not_home" else ""
+        address = stay.address if stay.state != "home" else ""  # 0.9.1: own places keep theirs
         visit = self.open
         if visit is not None and start_m - visit.end_m <= self.gap:
             # the short pause counts as being there; overlapping stays are not counted twice

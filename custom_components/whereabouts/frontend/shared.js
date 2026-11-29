@@ -66,13 +66,74 @@ export function translator(hass) {
 // --- Leaflet (bundled with the integration, no CDN) -------------------------
 let leafletPromise = null;
 
+// 0.9.1: zooming with one finger in every map. Double tap zooms in at that spot; double tap, hold and
+// move: down = in, up = out, without steps. Popups, panning and zooming with two fingers stay as they are.
+// The second tap never reaches the map as a click (the evaluation and the places dialog set the centre once).
+const TAP_MS = 300;
+const TAP_PX = 30;
+const PX_PER_ZOOM = 120;
+
+function oneFingerZoom(map) {
+  const box = map.getContainer();
+  let last = null; // end of the last single tap: { t, x, y }
+  let gesture = null; // { y, zoom, point, moved }
+  let quietUntil = 0; // clicks and dblclicks after a gesture are swallowed
+  const xy = (touch) => { const r = box.getBoundingClientRect(); return [touch.clientX - r.left, touch.clientY - r.top]; };
+  const stop = (e) => { e.stopPropagation(); if (e.cancelable) e.preventDefault(); };
+  box.addEventListener('touchstart', (e) => {
+    if (e.touches.length !== 1) { gesture = null; last = null; return; }
+    const [x, y] = xy(e.touches[0]);
+    if (last && Date.now() - last.t < TAP_MS && Math.hypot(x - last.x, y - last.y) < TAP_PX) {
+      gesture = { y, zoom: map.getZoom(), point: window.L.point(x, y), moved: false };
+      last = null;
+      stop(e);
+    }
+  }, { capture: true, passive: false });
+  box.addEventListener('touchmove', (e) => {
+    if (!gesture) return;
+    if (e.touches.length !== 1) { gesture = null; return; }
+    stop(e);
+    const dy = xy(e.touches[0])[1] - gesture.y;
+    if (!gesture.moved && Math.abs(dy) < 8) return;
+    gesture.moved = true;
+    const snap = map.options.zoomSnap;
+    map.options.zoomSnap = 0;
+    const zoom = Math.max(map.getMinZoom(), Math.min(map.getMaxZoom(), gesture.zoom + dy / PX_PER_ZOOM));
+    map.setZoomAround(gesture.point, zoom, { animate: false });
+    map.options.zoomSnap = snap;
+  }, { capture: true, passive: false });
+  box.addEventListener('touchend', (e) => {
+    if (gesture) {
+      stop(e);
+      if (!gesture.moved) map.setZoomAround(gesture.point, Math.min(map.getMaxZoom(), Math.round(map.getZoom()) + 1));
+      gesture = null;
+      quietUntil = Date.now() + 500;
+      return;
+    }
+    if (e.changedTouches.length === 1 && !e.touches.length) {
+      const [x, y] = xy(e.changedTouches[0]);
+      last = { t: Date.now(), x, y };
+    }
+  }, { capture: true, passive: false });
+  const swallow = (e) => { if (Date.now() < quietUntil) { e.stopPropagation(); e.preventDefault(); } };
+  box.addEventListener('click', swallow, true);
+  box.addEventListener('dblclick', swallow, true);
+}
+
+function addOneFingerZoom() {
+  const L = window.L;
+  if (!L || !L.Map || L.Map._waOneFinger) return;
+  L.Map._waOneFinger = true;
+  L.Map.addInitHook(function () { oneFingerZoom(this); });
+}
+
 export function loadLeaflet() {
-  if (window.L && window.L.map) return Promise.resolve();
+  if (window.L && window.L.map) { addOneFingerZoom(); return Promise.resolve(); }
   if (!leafletPromise) {
     leafletPromise = new Promise((resolve, reject) => {
       const script = document.createElement('script');
       script.src = `${BASE}/leaflet/leaflet.js`;
-      script.onload = resolve;
+      script.onload = () => { addOneFingerZoom(); resolve(); };
       script.onerror = () => {
         script.remove();
         leafletPromise = null;

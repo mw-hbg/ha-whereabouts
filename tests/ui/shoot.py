@@ -299,6 +299,21 @@ class Shooter:
             page.wait_for_selector("whereabouts-settings .dialog", state="detached", timeout=10000)
             if not page.query_selector(f"{root} [data-aufgabe=recorder]"):
                 fail("the offer is not listed under 'Open tasks' after 'Later'")
+            # 0.9.1: nothing running or open - no "Open tasks" at all
+            self._load(page, "settings", theme, "&tasks=none")
+            self._settle(page)
+            if page.query_selector("whereabouts-settings #kat-tasks"):
+                fail("'Open tasks' is shown although nothing runs and nothing is open")
+            # 0.9.1: zones kept as own places are listed
+            self._load(page, "settings", theme, "&tasks=none&zones=history")
+            try:
+                page.wait_for_selector(f"{root} [data-aufgabe=zone-history]", state="visible", timeout=10000)
+            except PlaywrightError:
+                fail("the zones kept as own places are not listed under 'Open tasks'")
+                return
+            self._shot(page, f"{name}-zones")
+            page.click(f"{root} [data-tat=zone-history-ok]")
+            page.wait_for_selector("whereabouts-settings #kat-tasks", state="detached", timeout=10000)
         except PlaywrightError as err:
             self._note("harness", f"{name}: {str(err).splitlines()[0]}")
         finally:

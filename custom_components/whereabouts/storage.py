@@ -9,7 +9,8 @@ One CSV file per person and day: ``<person>_<YYYY-MM-DD>.csv``, separator
     start;state;latitude;longitude;address;end;offset;end_offset;time_zone
 
 - ``state`` is the person's state (``home``, ``not_home`` or a zone name).
-- ``address`` is only filled when the person was away (``not_home``).
+- ``address`` is only filled when the person was away (``not_home``) - or, since
+  0.9.1, in an own place (its name is the state; the address stays for later).
 - ``end`` is the time the stay was last confirmed. Rows of older files may
   lack it; consecutive rows at the same place are merged when reading.
 - ``offset`` (0.7): UTC offset of ``start`` (``+01:00``); ``end_offset`` only
@@ -47,6 +48,15 @@ _TIME_RE = re.compile(r"^\d{2}:\d{2}:\d{2}$")
 _FILE_RE = re.compile(r"^([a-z0-9_]{1,64})_(\d{4}-\d{2}-\d{2})\.csv$")
 
 STATE_NOT_HOME = "not_home"
+STATE_HOME = "home"
+
+
+def keeps_address(state: str) -> bool:
+    """Whether a stored row keeps its address: away, or in an own place (0.9.1).
+
+    Zone states never get one (whoever puts a point into a zone empties it).
+    """
+    return bool(state) and state != STATE_HOME
 
 
 def is_valid_key(value: str) -> bool:
@@ -246,7 +256,7 @@ def point_row(point: Point) -> list[str]:
         clean_text(point.state),
         format_coordinate(point.latitude),
         format_coordinate(point.longitude),
-        clean_text(point.address) if point.state == STATE_NOT_HOME else "",
+        clean_text(point.address) if keeps_address(point.state) else "",
         point.end if has_end else "",
         clean_offset(point.offset),
         clean_offset(end_offset),
@@ -419,7 +429,7 @@ def fill_day_edges(
                     prev.state,
                     prev.latitude,
                     prev.longitude,
-                    prev.address if prev.state == STATE_NOT_HOME else "",
+                    prev.address if keeps_address(prev.state) else "",
                     end=first.time,
                     offset=offset,
                     end_offset=first.offset,
@@ -523,13 +533,15 @@ class HistoryStorage:
         self._write_rows(path, [point_row(p) for p in sorted(points, key=point_key)])
 
     # --- writing ----------------------------------------------------------
-    def needs_address(self, person: str, date: str, state: str, lat: float | None, lon: float | None) -> bool:
+    def needs_address(
+        self, person: str, date: str, state: str, lat: float | None, lon: float | None, away: bool = False
+    ) -> bool:
         """Whether a new point would need an address.
 
-        Only for ``not_home`` and only if it starts a new stay or the current
-        stay has none yet - saves geocoding requests.
+        Only for ``not_home`` (or ``away``: in an own place, 0.9.1) and only if it
+        starts a new stay or the current stay has none yet - saves geocoding requests.
         """
-        if state != STATE_NOT_HOME:
+        if state != STATE_NOT_HOME and not away:
             return False
         with self._lock:
             rows = self._read_rows(self.path(person, date))
@@ -566,7 +578,7 @@ class HistoryStorage:
     @staticmethod
     def _extended(stay: Point, point: Point) -> Point:
         """The stored row ``stay`` extended by ``point`` (earlier start / later end)."""
-        if not stay.address and point.state == STATE_NOT_HOME and point.address:
+        if not stay.address and keeps_address(point.state) and point.address:
             stay.address = clean_text(point.address)
         end_time, end_offset = stay.end or stay.time, (stay.end_offset or stay.offset) if stay.end else stay.offset
         new_end = point.end or point.time
@@ -794,7 +806,7 @@ class HistoryStorage:
                                 "start": p.time,
                                 "end": p.end if p.end and point_end_key(p) > point_key(p) else p.time,
                                 "state": clean_text(p.state),
-                                "address": clean_text(p.address) if p.state == STATE_NOT_HOME else "",
+                                "address": clean_text(p.address) if keeps_address(p.state) else "",
                             }
                             for p in new[:200]
                         ],

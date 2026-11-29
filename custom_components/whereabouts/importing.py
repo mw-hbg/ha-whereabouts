@@ -12,6 +12,7 @@ from .geo import zone_in_snapshot, zone_snapshot
 from .importer import ImportError_, read_import, summarize
 from .journal_api import async_begin, async_finish
 from .logger import person_key
+from .places import apply_places
 from .rules import apply_rules
 from .storage import complete_points
 
@@ -82,6 +83,17 @@ async def import_bytes(
         if hass.states.get(f"person.{dest}") is None:
             raise ImportError_("unknown_person", dest)
         by_person.setdefault(dest, []).extend(points)
+
+    # 0.9.1: on the way inside an own place valid that day: its name (the address stays);
+    # other states (home, zones) never keep an address
+    places = list(runtime.places.places) if getattr(runtime, "places", None) else []
+    place_names = {p["name"] for p in places}
+    for dest, points in by_person.items():
+        if places:
+            apply_places(points, places, f"person.{dest}")
+        for p in points:
+            if p.address and p.state != STATE_NOT_HOME and p.state not in place_names:
+                p.address = ""
 
     total, day_count = summarize(p for points in by_person.values() for p in points)
     dates = sorted({p.date for points in by_person.values() for p in points})

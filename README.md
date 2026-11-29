@@ -95,7 +95,7 @@ overwrite something ask first. The categories come in four groups:
 | General (every user) | Views | which views the dashboard shows, the start view (light or dark always follows Home Assistant) |
 | | Persons | who appears, order, display name, colour, profile picture (drop, choose or load one from the internet and crop it – stored as 256 × 256), in which card; warnings for similar colours and colours that are hard to see on the map |
 | | Map | map style (Esri, OpenStreetMap, CARTO with own key, automatic fallback if a service fails), CARTO styles for light and dark, preferred map app and – on phones and tablets – which apps are offered; for places in another time zone: both times (default), only Home Assistant's or only the local time |
-| Advanced (every user) | Zones, "Where is…?" display, "Location history" display | in which card zones are shown, zone colours, single zones; info bar, status bar, accuracy circle, following; start view (route, heatmap or table), start period, legend, "Export" and "Evaluate" buttons, hiding the points of long routes, automatic refresh |
+| Advanced (every user) | Zones, "Where is…?" display, "Location history" display | in which card zones are shown, zone colours, single zones; info bar, status bar, accuracy circle, following; start view (route, heatmap or table), start period, legend, lines of the route, "Export" and "Evaluate" buttons, hiding the points of long routes, automatic refresh |
 | Administration | Persons in Whereabouts | which Home Assistant persons Whereabouts works with at all |
 | | Users (only when there are other users) | rights per user (see live / see history / delete history: all persons, own person, nobody), settings view, synchronising, "Edit" for the standard or a user, fixing categories or single settings |
 | | Dashboard | hide in the sidebar, name, icon |
@@ -163,6 +163,14 @@ month in the header shows the months of the year, a tap on the year there shows
 twelve years – so you jump directly to another month or year. Days, months and
 years without data are greyed out.
 
+**Route without lines:** the switch "Show lines" in the legend (also a setting and
+a card option, `show_lines`) leaves out the lines – then all points are shown (the
+setting "Hide points from …" does not apply), and with very many a note points to
+the heatmap.
+
+**Zooming with one finger** (all maps): double tap zooms in at that spot; double
+tap, hold and move down zooms in, up zooms out.
+
 **Heatmap:** where a person spent time; short stays count little, from 2 hours
 fully. In the legend: "By number of visits instead of duration" and "Grade
 colours by total time per place".
@@ -212,15 +220,26 @@ files stay for 24 hours. Everybody may evaluate the persons whose history they m
 map, **valid from / to** (empty = open – e.g. the old school or a former home) and
 optionally persons (none = everybody).
 
-- A stay on the way (not in a zone) inside a place that is valid on that day shows
-  the name of the place instead of the address – in the history card (map, table,
-  popup) and in "Where is…?". **Zones always come first.** Inside two places the
-  nearer one (measured in its radius) wins.
+- A stay on the way (not in a zone) inside a place that is valid on that day gets
+  the name of the place – in the history card (map, table, popup), in "Where
+  is…?", in the export and in the sensors. **Zones always come first.** Inside two
+  places the nearer one (measured in its radius) wins.
+- The name goes into the data: the recording stores new points with it (the
+  address is still looked up and kept), and **Recalculate zones in the data**
+  gives it to stored entries. After a place was added, changed or removed, the
+  settings page asks whether to recalculate (or later, under "Tasks and
+  progress"). A removed place keeps its name in the data until you recalculate;
+  then the entries are "Away" again with their address.
+- **Zone history:** when a zone is deleted in Home Assistant, Whereabouts keeps it
+  as an own place (same name, centre and radius, valid until that day). When a
+  zone is moved or resized, its old position becomes an own place with the same
+  name, valid until the day before; the new position counts from that day on,
+  not for older data. A zone that is only renamed keeps no old place. Recalculating
+  uses for every day the zones and places valid then.
 - The history card draws the places valid in the period as dashed circles
   (with the switch "Show zones").
-- The evaluation can take a place as its circle; the period is limited to its
-  validity, and Excel and PDF name the place.
-- Nothing is written into the daily files – places can be changed afterwards.
+- The evaluation can take a zone or a place as its circle; the period is limited
+  to the place's validity, and Excel and PDF name it.
 - Users see the places without persons and those of the persons whose history they may see.
 
 ### Sensors
@@ -233,9 +252,9 @@ On by default (**Settings → Sensors**). Per recorded person a device
 | Stay since | start of the current stay (also across midnight) |
 | Distance today / Distance this month | km as the crow flies, like the history card |
 | Time in <zone> today | minutes in every zone (including Home); a new zone gets its sensor, a deleted one loses it |
-| Time on the way today | minutes outside every zone |
+| Time on the way today | minutes outside every zone and own place |
 | Places today | different places with at least 10 minutes (zone, own place or address) |
-| Last address | the latest address on the way (attribute `time`) – **disabled at first** |
+| Last address | the latest address on the way; inside an own place its name (attributes `time`, `address`) – **disabled at first** |
 
 A device **Whereabouts** carries the diagnostic sensors **Size of the history** (MB)
 and **Missing addresses** – e.g. for a notification when addresses are missing.
@@ -419,7 +438,7 @@ Einstellung erklärt ein ⓘ, was sie bewirkt; Aktionen, die etwas löschen oder
 | Allgemein (jeder Benutzer) | Ansichten | welche Ansichten das Dashboard zeigt, die Startansicht (hell oder dunkel folgt immer Home Assistant) |
 | | Personen | wer erscheint, Reihenfolge, Anzeigename, Farbe, Profilbild (ablegen, wählen oder aus dem Internet laden und zuschneiden – gespeichert als 256 × 256), in welcher Karte; Warnungen bei ähnlichen und schlecht sichtbaren Farben |
 | | Karte | Kartenstil (Esri, OpenStreetMap, CARTO mit eigenem Schlüssel, automatischer Ersatz, wenn ein Dienst ausfällt), CARTO-Stile für hell und dunkel, bevorzugte Karten-App und – auf Handys und Tablets – welche Apps angeboten werden; für Orte in einer anderen Zeitzone: beide Zeiten (Standard), nur die von Home Assistant oder nur die Ortszeit |
-| Erweitert (jeder Benutzer) | Zonen, Anzeige „Wo ist…?“, Anzeige „Standortverlauf“ | in welcher Karte Zonen erscheinen, Zonenfarben, einzelne Zonen; Infoleiste, Statusleiste, Genauigkeitskreis, Folgen; Startansicht (Route, Heatmap oder Tabelle), Startzeitraum, Legende, Knöpfe „Export“ und „Auswertung“, Punkte langer Routen ausblenden, automatische Aktualisierung |
+| Erweitert (jeder Benutzer) | Zonen, Anzeige „Wo ist…?“, Anzeige „Standortverlauf“ | in welcher Karte Zonen erscheinen, Zonenfarben, einzelne Zonen; Infoleiste, Statusleiste, Genauigkeitskreis, Folgen; Startansicht (Route, Heatmap oder Tabelle), Startzeitraum, Legende, Linien der Route, Knöpfe „Export“ und „Auswertung“, Punkte langer Routen ausblenden, automatische Aktualisierung |
 | Verwaltung | Personen in Whereabouts | mit welchen Personen von Home Assistant Whereabouts überhaupt arbeitet |
 | | Benutzer (nur wenn es weitere Benutzer gibt) | Rechte je Benutzer (live sehen / Verlauf sehen / Verlauf löschen: alle Personen, eigene Person, niemand), Einstellungsansicht, Synchronisieren, „Bearbeiten“ für den Standard oder einen Benutzer, Kategorien oder einzelne Einstellungen festlegen |
 | | Dashboard | in der Seitenleiste ausblenden, Name, Symbol |
@@ -490,6 +509,14 @@ Ein Tipp auf den Monat oben zeigt die Monate des Jahres, dort ein Tipp auf das J
 zwölf Jahre – so springst du direkt zu einem anderen Monat oder Jahr. Tage, Monate
 und Jahre ohne Daten sind ausgegraut.
 
+**Route ohne Linien:** Der Schalter „Linien zeigen“ in der Legende (auch als
+Einstellung und Kartenoption `show_lines`) lässt die Linien weg – dann werden alle
+Punkte gezeigt (die Einstellung „Punkte ausblenden ab …“ gilt nicht), und bei sehr
+vielen weist ein Hinweis auf die Heatmap.
+
+**Zoomen mit einem Finger** (alle Karten): Doppeltipp zoomt an die Stelle hinein;
+Doppeltipp, halten und nach unten wischen zoomt hinein, nach oben heraus.
+
 **Heatmap:** wo sich eine Person aufgehalten hat; kurze Aufenthalte zählen wenig,
 ab 2 Stunden voll. In der Legende: „Nach Besuchen statt nach Dauer“ und
 „Farben nach Gesamtzeit pro Ort abstufen“.
@@ -543,14 +570,27 @@ Karte gewählt, **gültig von / bis** (leer = offen – z. B. die alte Schule od
 früheres Zuhause) und optional Personen (keine = alle).
 
 - Ein Aufenthalt unterwegs (in keiner Zone) in einem Ort, der an diesem Tag gilt,
-  zeigt den Namen des Orts statt der Adresse – in der Verlaufskarte (Karte, Tabelle,
-  Popup) und in „Wo ist…?“. **Zonen gehen immer vor.** In zwei Orten gewinnt der
-  nähere (gemessen an seinem Radius).
+  bekommt den Namen des Orts – in der Verlaufskarte (Karte, Tabelle, Popup), in
+  „Wo ist…?“, im Export und in den Sensoren. **Zonen gehen immer vor.** In zwei
+  Orten gewinnt der nähere (gemessen an seinem Radius).
+- Der Name kommt in die Daten: Die Aufzeichnung speichert neue Punkte gleich mit
+  ihm (die Adresse wird weiter geholt und bleibt), und **Zonen in den Daten neu
+  berechnen** gibt ihn gespeicherten Einträgen. Nachdem ein Ort hinzugefügt,
+  geändert oder gelöscht wurde, fragt die Einstellungsseite, ob neu berechnet
+  werden soll (oder später unter „Aufgaben und Fortschritt“). Ein gelöschter Ort
+  bleibt bis zur Neuberechnung in den Daten; danach sind die Einträge wieder
+  „Unterwegs“ mit ihrer Adresse.
+- **Zonen-Geschichte:** Wird eine Zone in Home Assistant gelöscht, behält
+  Whereabouts sie als eigenen Ort (gleicher Name, Mittelpunkt und Radius, gültig
+  bis zu diesem Tag). Wird eine Zone verschoben oder in der Größe geändert, wird
+  ihre alte Lage ein eigener Ort mit gleichem Namen, gültig bis zum Vortag; die
+  neue Lage gilt ab dem Tag der Änderung, nicht für ältere Daten. Eine nur
+  umbenannte Zone behält keinen alten Ort. Die Neuberechnung nimmt für jeden Tag
+  die damals gültigen Zonen und Orte.
 - Die Verlaufskarte zeichnet die im Zeitraum gültigen Orte als gestrichelte Kreise
   (mit dem Schalter „Zonen zeigen“).
-- Die Auswertung kann einen Ort als Kreis nehmen; der Zeitraum wird auf seine
-  Gültigkeit begrenzt, Excel und PDF nennen den Ort.
-- In die Tagesdateien wird nichts geschrieben – Orte lassen sich nachträglich ändern.
+- Die Auswertung kann eine Zone oder einen Ort als Kreis nehmen; der Zeitraum wird
+  auf die Gültigkeit des Orts begrenzt, Excel und PDF nennen ihn.
 - Benutzer sehen die Orte ohne Personen und die der Personen, deren Verlauf sie sehen dürfen.
 
 ### Sensoren
@@ -563,9 +603,9 @@ Gerät **Whereabouts <Name>** mit:
 | Aufenthalt seit | Beginn des aktuellen Aufenthalts (auch über Mitternacht) |
 | Strecke heute / Strecke diesen Monat | km als Luftlinie, wie in der Verlaufskarte |
 | Zeit in <Zone> heute | Minuten in jeder Zone (auch Zuhause); eine neue Zone bekommt ihren Sensor, eine gelöschte verliert ihn |
-| Zeit unterwegs heute | Minuten außerhalb aller Zonen |
+| Zeit unterwegs heute | Minuten außerhalb aller Zonen und eigenen Orte |
 | Orte heute | verschiedene Orte mit mindestens 10 Minuten (Zone, eigener Ort oder Adresse) |
-| Letzte Adresse | die letzte Adresse unterwegs (Attribut `time`) – **zunächst deaktiviert** |
+| Letzte Adresse | die letzte Adresse unterwegs; in einem eigenen Ort dessen Name (Attribute `time`, `address`) – **zunächst deaktiviert** |
 
 Ein Gerät **Whereabouts** trägt die Diagnose-Sensoren **Größe des Verlaufs** (MB) und
 **Fehlende Adressen** – z. B. für eine Benachrichtigung, wenn Adressen fehlen.

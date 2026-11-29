@@ -177,7 +177,11 @@ export default (ctx, Base) => {
       const t = this._t;
       const zones = (this._data.zones || []).filter((z) => !z.passive)
         .map((z) => ({ value: z.entity_id === 'zone.home' ? 'home' : z.name, label: z.name }));
-      return [...zones, { value: 'not_home', label: t('maint_zone_away') }, { value: '__gone__', label: t('maint_zone_gone') }];
+      // 0.9.1: own places (also former zones) - a name only once
+      const taken = new Set(zones.map((z) => z.value));
+      const places = (((this._data.admin || {}).place_names) || []).filter((n) => !taken.has(n))
+        .map((n) => ({ value: n, label: n === 'home' ? t('home') : n, place: true }));
+      return [...zones, ...places, { value: 'not_home', label: t('maint_zone_away') }, { value: '__gone__', label: t('maint_zone_gone') }];
     }
 
     async _zonesDialog(preset = {}) {
@@ -190,7 +194,7 @@ export default (ctx, Base) => {
         <div class="text">${esc(t('maint_zones_text'))}</div>
         <div class="klein" style="margin:10px 0 4px">${esc(t('maint_zones_which'))}</div>
         <label><input type="checkbox" class="alle-zonen"${chosen.size === choices.length ? ' checked' : ''}>${esc(t('maint_zones_all'))}</label>
-        <div class="chips umfang-zonen">${choices.map((c) => `<label class="chip"><input type="checkbox" value="${esc(c.value)}"${chosen.has(c.value) ? ' checked' : ''}>${esc(c.label)}</label>`).join('')}</div>
+        <div class="chips umfang-zonen">${choices.map((c) => `<label class="chip"${c.place ? ` title="${esc(t('maint_zone_place'))}"` : ''}><input type="checkbox" value="${esc(c.value)}"${chosen.has(c.value) ? ' checked' : ''}>${c.place ? '<ha-icon icon="mdi:map-marker-star-outline" style="--mdc-icon-size:16px"></ha-icon>' : ''}${esc(c.label)}</label>`).join('')}</div>
         ${this._scopeHtml(preset)}
         <div class="text vorschau" style="margin-top:12px"></div>
         <label class="adressen-danach" hidden><input type="checkbox" checked>${esc(t('maint_zones_addresses'))}</label>
@@ -224,6 +228,7 @@ export default (ctx, Base) => {
       // the job itself looks the addresses up afterwards (0.7.10), when asked for and when stays need one
       const fetchAfter = !win.querySelector('.adressen-danach').hidden && win.querySelector('.adressen-danach input').checked;
       const message = { type: 'whereabouts/maintenance/zones', preview: false, ack: Boolean(preset.ack), addresses: fetchAfter, ...scope };
+      if (preset.ackPlaces) message.ack_places = true;
       if (zones) message.zones = zones;
       return Boolean(await this._startJob(message));
     }
@@ -248,6 +253,39 @@ export default (ctx, Base) => {
       } else if (answer === 'ok') {
         if (await this._zonesDialog({ ack: true })) this._data.admin.zone_changes = [];
       }
+    }
+
+    // 0.9.1: own places were added, changed or removed: the same question as for zones.
+    async _askPlaceChanges() {
+      const t = this._t;
+      const changes = ((this._data.admin || {}).place_changes) || [];
+      if (!this._admin || this._scope !== 'own' || this._askedPlaces || !changes.length || this.querySelector('.dialog')) return;
+      this._askedPlaces = true;
+      const line = (c) => t(`place_change_${c.kind}`, { name: c.name === 'home' ? t('home') : c.name, old: c.old_name || '' });
+      const html = `<div class="text">${esc(t('place_changes_text'))}</div>
+        <ul>${changes.slice(0, 12).map((c) => `<li>${esc(line(c))}</li>`).join('')}${changes.length > 12 ? '<li>…</li>' : ''}</ul>
+        <div class="text">${esc(t('place_changes_question'))}</div>`;
+      const answer = await this._choice(t('place_changes_title'), html, [
+        { id: 'cancel', label: t('zone_changes_later') },
+        { id: 'never', label: t('zone_changes_never') },
+        { id: 'ok', label: t('maint_zones_button'), main: true },
+      ]);
+      if (answer === 'never') {
+        if (await this._ws({ type: 'whereabouts/maintenance/place_ack' })) this._data.admin.place_changes = [];
+      } else if (answer === 'ok') {
+        await this._placesRecalc();
+      }
+      this._tasksDraw();
+    }
+
+    // "Recalculate" for the changed places: preset with their old and new names and "on the way"
+    async _placesRecalc() {
+      const a = this._data.admin;
+      const names = new Set();
+      (a.place_changes || []).forEach((c) => { names.add(c.name); if (c.old_name) names.add(c.old_name); });
+      const values = new Set(this._zoneChoices().map((c) => c.value));
+      const zones = [...names].filter((n) => values.has(n));
+      if (await this._zonesDialog({ ackPlaces: true, zones: [...zones, 'not_home', '__gone__'] })) a.place_changes = [];
     }
 
     // --- missing addresses ---------------------------------------------------------------------------------

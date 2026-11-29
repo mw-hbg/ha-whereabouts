@@ -41,10 +41,29 @@ export default (ctx, Base) => {
       const o = a.open_tasks || {};
       let n = 0;
       if ((a.zone_changes || []).length) n += 1;
+      if ((a.place_changes || []).length) n += 1; // 0.9.1
+      if ((a.zone_history || []).length) n += 1; // 0.9.1
       if (o.addresses > 0) n += 1;
       if (o.recorder && o.hint !== 'never' && o.hint !== 'done') n += 1;
       if (['done', 'cancelled', 'failed'].includes(this._job.status)) n += 1;
       return n;
+    }
+
+    // 0.9.1: "Open tasks" is only shown while a job runs, waits (download, dismiss) or something is open
+    _tasksActive() {
+      const a = (this._data && this._data.admin) || {};
+      const address = a.address_job || {};
+      return this._job.status !== 'idle' || ['running', 'paused', 'done', 'cancelled'].includes(address.status) || this._openTaskCount() > 0;
+    }
+
+    // Shown or hidden as the state changes, without reloading the page
+    _tasksVisibility() {
+      if (!this._data || !this._data.admin) return false;
+      const shown = Boolean(this.querySelector('.kat[data-kat="tasks"]'));
+      if (shown === this._tasksActive()) return false;
+      if (!shown) this._open.add('tasks');
+      this._render();
+      return true;
     }
 
     _tasksSummary() {
@@ -66,6 +85,7 @@ export default (ctx, Base) => {
     }
 
     _tasksDraw() {
+      if (this._tasksVisibility()) return;
       const root = this.querySelector('.aufgaben');
       if (!root || !this._data || !this._data.admin) return;
       clearTimeout(this._jobTimer);
@@ -176,6 +196,7 @@ export default (ctx, Base) => {
         const result = await this._hass.callWS({ type: 'whereabouts/jobs/status' });
         if (this._data.admin && result.open) this._data.admin.open_tasks = { ...(this._data.admin.open_tasks || {}), ...result.open };
       } catch (err) { return; }
+      if (this._tasksVisibility()) return;
       const el = this.querySelector('.aufgaben .offene');
       if (el) this._openDraw(el);
       this._updateSummary('tasks');
@@ -188,6 +209,19 @@ export default (ctx, Base) => {
       const rows = [];
       const zones = a.zone_changes || [];
       if (zones.length) rows.push({ id: 'zones', text: t('task_zones', { n: zones.length }), buttons: [{ id: 'zones', label: t('task_zones_button'), main: true }] });
+      // 0.9.1: changed own places; zones kept as own places
+      const placeChanges = a.place_changes || [];
+      if (placeChanges.length) {
+        rows.push({ id: 'places', text: t('task_places', { n: placeChanges.length }),
+          buttons: [{ id: 'places', label: t('task_zones_button'), main: true }, { id: 'places-never', label: t('zone_changes_never') }] });
+      }
+      const history = a.zone_history || [];
+      if (history.length) {
+        const name = (h) => (h.name === 'home' ? t('home') : h.name);
+        const lines = history.slice(-6).map((h) => t(`task_zone_${h.kind === 'removed' ? 'removed' : 'moved'}`, { name: name(h), date: this._shortDay(h.valid_to) }));
+        rows.push({ id: 'zone-history', text: `${t('task_zone_history')}\n${lines.join('\n')}${history.length > 6 ? '\n…' : ''}`,
+          buttons: [{ id: 'zone-history-ok', label: t('task_zone_history_ok'), main: true }] });
+      }
       if (o.addresses > 0) {
         rows.push({ id: 'addresses', text: t('task_addresses', { n: o.addresses }),
           buttons: [{ id: 'addresses', label: t('task_addresses_button'), main: true }, { id: 'addresses-hide', label: t('task_addresses_hide') }] });
@@ -206,6 +240,13 @@ export default (ctx, Base) => {
       el.querySelectorAll('[data-tat]').forEach((b) => b.addEventListener('click', () => this._openAction(b.dataset.tat)));
     }
 
+    _shortDay(day) {
+      const [y, m, d] = String(day || '').split('-').map(Number);
+      if (!y) return day || '';
+      return new Date(y, m - 1, d).toLocaleDateString(this._hass && this._hass.locale ? this._hass.locale.language : undefined,
+        { day: '2-digit', month: '2-digit', year: 'numeric' });
+    }
+
     async _openAction(id) {
       const a = this._data.admin;
       if (id === 'zones') {
@@ -217,6 +258,12 @@ export default (ctx, Base) => {
         if (result && result.open) a.open_tasks = { ...(a.open_tasks || {}), ...result.open };
       } else if (id === 'recorder') {
         await this._recorderDialog();
+      } else if (id === 'places') {
+        await this._placesRecalc();
+      } else if (id === 'places-never') {
+        if (await this._ws({ type: 'whereabouts/maintenance/place_ack' })) a.place_changes = [];
+      } else if (id === 'zone-history-ok') {
+        if (await this._ws({ type: 'whereabouts/maintenance/zone_history_ack' })) a.zone_history = [];
       } else if (id === 'recorder-never') {
         const result = await this._ws({ type: 'whereabouts/recorder/hint', hint: 'never' });
         if (result && result.open) a.open_tasks = { ...(a.open_tasks || {}), ...result.open };

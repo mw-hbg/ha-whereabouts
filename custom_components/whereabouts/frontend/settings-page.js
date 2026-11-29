@@ -20,9 +20,9 @@ const PERSONAL = [
   { id: 'persons', icon: 'mdi:account-multiple', weight: 'main', custom: 'persons' },
   { id: 'map', icon: 'mdi:map', weight: 'main', fields: [
     { key: 'tiles', custom: 'tiles' },
-    { key: 'map_link', sel: (t) => sel(['google', 'apple', 'osm', 'waze', 'here', 'none'].map((v) => ({ value: v, label: t(`ed_link_${v}`) }))) },
+    { key: 'map_link', sel: (t) => sel(['google', 'apple', 'osm', 'waze', 'here', 'none'].map((v) => ({ value: v, label: t(`ed_link_${v}`) }))), hint: 'sh_map_link' },
     { key: 'map_link_choice', sel: B },
-    { key: 'map_link_apps', custom: 'apps', needs: 'map_link_choice', hideOff: true },
+    { key: 'map_link_apps', custom: 'apps', needs: 'map_link_choice', hideOff: true, hint: 'sh_map_link_apps' },
     { key: 'time_display', sel: (t) => sel(['both', 'ha', 'local'].map((v) => ({ value: v, label: t(`time_display_${v}`) }))) },
   ] },
   { id: 'zones', icon: 'mdi:map-marker-circle', weight: 'more', fields: [
@@ -39,7 +39,7 @@ const PERSONAL = [
   { id: 'history', icon: 'mdi:map-clock', weight: 'more', fields: [
     { key: 'default_view', sel: (t) => sel(['map', 'heat', 'table'].map((v) => ({ value: v, label: t(`ed_view_${v}`) }))) },
     { key: 'start_period', sel: (t) => sel(['today', '3d', '7d', '4w'].map((v) => ({ value: v, label: t(`start_period_${v}`) }))) },
-    { key: 'show_legend', sel: B }, { key: 'show_export', sel: B }, { key: 'show_analysis', sel: B },
+    { key: 'show_legend', sel: B }, { key: 'show_lines', sel: B }, { key: 'show_export', sel: B }, { key: 'show_analysis', sel: B },
     { key: 'simplify_points', sel: num(0, 100000, 50) },
     { key: 'history_auto_refresh', sel: B },
     { key: 'history_refresh_interval', sel: num(10, 3600, 5, 's'), needs: 'history_auto_refresh' },

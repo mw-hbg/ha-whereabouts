@@ -328,8 +328,8 @@ class PersonSensor(_Base):
             return None
         if self.kind == "stay_since":
             return dt_util.parse_datetime(values.since) if values.since else None
-        if self.kind == "last_address":
-            return values.address[:255] or None
+        if self.kind == "last_address":  # 0.9.1: in an own place its name (the address as attribute)
+            return (values.place or values.address)[:255] or None
         if self.kind == "distance_today":
             return values.distance_today_km
         if self.kind == "distance_month":
@@ -344,7 +344,7 @@ class PersonSensor(_Base):
     def extra_state_attributes(self) -> dict[str, Any] | None:
         values = self.hub.values.get(self.person)
         if values and self.kind == "last_address" and values.address_time:
-            return {"time": values.address_time}
+            return {"time": values.address_time, **({"address": values.address} if values.place else {})}
         return None
 
 

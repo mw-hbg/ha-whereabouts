@@ -28,7 +28,7 @@ from .const import (
 )
 from .geo import find_address_sensor, phone_address, position_for
 from .nominatim import Nominatim
-from .storage import HistoryStorage, Point, to_float
+from .storage import STATE_NOT_HOME, HistoryStorage, Point, to_float
 from .timezones import foreign_zone, format_offset
 
 _LOGGER = logging.getLogger(__name__)
@@ -57,6 +57,7 @@ class LocationLogger:
         self._last_write: dict[str, float] = {}
         self._locks: dict[str, asyncio.Lock] = {}
         self._unsubs: list[CALLBACK_TYPE] = []
+        self.places = None  # 0.9.1: own places (places.Places), set by the integration
 
     @callback
     def start(self) -> None:
@@ -117,9 +118,14 @@ class LocationLogger:
             lat, lon = position if position else (None, None)
             date, clock = when.strftime("%Y-%m-%d"), when.strftime("%H:%M:%S")
             address = ""
+            state = person.state
+            # 0.9.1: on the way inside an own place valid today: the point gets its name (zones win)
+            if self.places is not None and state == STATE_NOT_HOME:
+                state = self.places.name_of(entity_id, date, state, lat, lon) or state
             try:
+                # the address is still looked up in a place: it stays when the place is removed later
                 if lat is not None and await self.hass.async_add_executor_job(
-                    self.storage.needs_address, key, date, person.state, lat, lon
+                    self.storage.needs_address, key, date, state, lat, lon, person.state == STATE_NOT_HOME
                 ):
                     address = await self._address(entity_id, lat, lon)
             except Exception:  # an address must never prevent storing the point
@@ -128,7 +134,7 @@ class LocationLogger:
             if lat is not None:
                 zone = await self.hass.async_add_executor_job(foreign_zone, lat, lon, self.storage.zone_name)
             offset = format_offset(when.utcoffset())
-            point = Point(date, clock, person.state, lat, lon, address, offset=offset, tz=zone)
+            point = Point(date, clock, state, lat, lon, address, offset=offset, tz=zone)
             try:
                 await self.hass.async_add_executor_job(self.storage.add_point, key, point)
             except (OSError, ValueError):

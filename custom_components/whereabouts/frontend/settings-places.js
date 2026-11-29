@@ -52,10 +52,11 @@ export default (ctx, Base) => {
         row.querySelector('.orte-loeschen').addEventListener('click', async () => {
           if (!(await this._confirm(t('place_delete_title', { name: place.name }), t('place_delete_text'), t('place_delete'), true))) return;
           try {
-            await this._hass.callWS({ type: 'whereabouts/places/delete', place_id: place.id });
+            const result = await this._hass.callWS({ type: 'whereabouts/places/delete', place_id: place.id });
             this._ownPlaces = this._ownPlaces.filter((p) => p.id !== place.id);
             this._drawPlaceList(holder);
             this._toast(t('place_deleted'), false, true);
+            this._placesOpen(result);
           } catch (err) {
             this._toast(t('save_failed'), true);
           }
@@ -168,9 +169,21 @@ export default (ctx, Base) => {
           .sort((a, b) => a.name.localeCompare(b.name));
         this._drawPlaceList(holder);
         this._toast(t('place_saved'), false, true);
+        this._placesOpen(result);
       } catch (err) {
         this._toast(t('save_failed'), true);
       }
+    }
+
+    // 0.9.1: the names are in the data - after a change the page asks whether to recalculate
+    _placesOpen(result) {
+      const a = this._data && this._data.admin;
+      if (!a || !result || !result.place_changes) return;
+      a.place_changes = result.place_changes;
+      a.place_names = result.place_names || a.place_names;
+      this._askedPlaces = false;
+      this._tasksDraw();
+      this._askPlaceChanges();
     }
   };
 };

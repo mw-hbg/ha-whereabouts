@@ -111,6 +111,7 @@ export function defineEditor(S, defaults) {
           select('default_view', ['map', 'heat', 'table']),
           select('start_period', ['today', '3d', '7d', '4w']),
           { name: 'show_legend', selector: { boolean: {} } },
+          { name: 'show_lines', selector: { boolean: {} } },
           { name: 'show_export', selector: { boolean: {} } },
           { name: 'show_analysis', selector: { boolean: {} } },
           { name: 'simplify_points', selector: { number: { min: 0, max: 100000, step: 50, mode: 'box' } } },

@@ -79,7 +79,7 @@ const FACTORY = {
   zones: { zones_in: 'both', zone_color_home: '#2E7D32', zone_color: '#EF6C00', zone_names_zoom: 14, hidden_zones: [], zone_colors: {} },
   live: { show_info_bar: true, show_status_bar: true, show_accuracy: true, follow: true, live_auto_refresh: true, live_refresh_interval: 30 },
   history: {
-    default_view: 'map', start_period: 'today', simplify_points: 400, show_legend: true, show_export: true, show_analysis: true,
+    default_view: 'map', start_period: 'today', simplify_points: 400, show_legend: true, show_lines: true, show_export: true, show_analysis: true,
     history_auto_refresh: true, history_refresh_interval: 30,
   },
 };
@@ -126,9 +126,10 @@ function createBackend(userKey) {
     job: TASKS === 'job'
       ? { status: 'running', id: 'abc123abc123', kind: 'maintenance', action: 'rules', persons: ['alex'], from: '2026-06-01', to: '2026-06-30', total: 30, done: 12, result: {}, params: { action: 'rules' }, started: '2026-11-15T11:50:00+01:00', finished: '' }
       : { status: 'idle' },
-    open_tasks: { hint: TASKS === 'offer' ? 'open' : 'done', addresses: 12, recorder: TASKS === 'offer', persons: ['person.alex', 'person.sam'] },
+    // ?tasks=none (0.9.1): nothing runs, nothing is open - "Open tasks" is not shown
+    open_tasks: { hint: TASKS === 'offer' ? 'open' : 'done', addresses: TASKS === 'none' ? 0 : 12, recorder: TASKS === 'offer', persons: ['person.alex', 'person.sam'] },
     // a paused lookup of missing addresses (shows the progress line)
-    address_job: { status: 'paused', total: 42, done: 17, found: 15, persons: ['alex'], from: '', to: '', waiting_for_osm: false },
+    address_job: TASKS === 'none' ? { status: 'idle' } : { status: 'paused', total: 42, done: 17, found: 15, persons: ['alex'], from: '', to: '', waiting_for_osm: false },
     // 0.7.3: log and trash of the data maintenance
     journal: [
       { id: '20261120-101500-a1b2c3', time: '2026-11-20T10:15:00+01:00', action: 'rules', persons: ['alex', 'sam'], from: '', to: '', user: 'Admin', rows: 40, days: 3, trash: true, size: 18432 },
@@ -268,6 +269,13 @@ function createBackend(userKey) {
         // ?zones=changed: the question about changed zones appears
         zone_changes: new URLSearchParams(window.location.search).get('zones') === 'changed'
           ? [{ kind: 'renamed', entity_id: 'zone.office', name: 'Office', old_name: 'Work' }, { kind: 'removed', entity_id: 'zone.gym', name: 'Gym' }] : [],
+        // 0.9.1: ?places=changed: the question about changed own places; ?zones=history: zones kept as places
+        place_changes: new URLSearchParams(window.location.search).get('places') === 'changed'
+          ? [{ kind: 'added', place_id: 'aaaaaaaaaaaa', name: 'Old school' }] : [],
+        place_names: db.places.map((p) => p.name).sort(),
+        zone_history: new URLSearchParams(window.location.search).get('zones') === 'history'
+          ? [{ kind: 'removed', name: 'Gym', zone: 'zone.gym', date: '2026-11-20', valid_to: '2026-11-20' },
+            { kind: 'moved', name: 'Work', zone: 'zone.work', date: '2026-11-25', valid_to: '2026-11-24' }] : [],
         address_job: clone(db.address_job),
         job: clone(db.job),
         open_tasks: clone(db.open_tasks),
@@ -349,9 +357,9 @@ function createBackend(userKey) {
       if (!place.id) place.id = Math.random().toString(16).slice(2, 14).padEnd(12, '0');
       db.places = [...db.places.filter((p) => p.id !== place.id), place];
       changed();
-      return { place };
+      return { place, place_changes: [{ kind: 'changed', place_id: place.id, name: place.name, old_name: place.name }], place_names: db.places.map((p) => p.name) };
     },
-    'whereabouts/places/delete': (msg) => { db.places = db.places.filter((p) => p.id !== msg.place_id); changed(); return {}; },
+    'whereabouts/places/delete': (msg) => { db.places = db.places.filter((p) => p.id !== msg.place_id); changed(); return { place_changes: [], place_names: db.places.map((p) => p.name) }; },
     'whereabouts/days': (msg) => ({ days: historyDays().filter((d) => d.startsWith(msg.month || '')) }),
     'whereabouts/delete': (msg) => ({ deleted: (msg.times || []).length }),
     'whereabouts/settings': () => settingsResult(),
@@ -400,6 +408,8 @@ function createBackend(userKey) {
     'whereabouts/maintenance/rules': (msg) => (!msg.preview ? startJob('maintenance', 'rules', msg) : { points: 120, stays: 80, merged: 30, dropped: 10, days: 4, days_changed: 3, same_place_distance: 50, min_interval: 60, preview: msg.preview }),
     'whereabouts/maintenance/zones': (msg) => (!msg.preview ? startJob('maintenance', 'zones', msg) : { checked: 80, changed: 5, need_address: 2, days: 4, days_changed: 2, transitions: [{ from: 'Office', to: 'not_home', n: 2 }, { from: 'not_home', to: 'Park', n: 3 }], renames: {}, preview: msg.preview }),
     'whereabouts/maintenance/zone_ack': () => null,
+    'whereabouts/maintenance/place_ack': () => ({ ok: true }),
+    'whereabouts/maintenance/zone_history_ack': () => ({ ok: true }),
     'whereabouts/maintenance/timezones': (msg) => (!msg.preview ? startJob('maintenance', 'timezones', msg) : { rows: 120, offsets: 110, zones: 6, assumed: 1, days: 4, days_changed: 3, preview: msg.preview }),
     'whereabouts/maintenance/positions': (msg) => (!msg.preview ? startJob('maintenance', 'positions', msg) : { days: 4, days_changed: 2, missing: 5, from_day: 2, from_zone: 1, removed: 1, left: 1, preview: msg.preview }),
     'whereabouts/maintenance/day_edges': (msg) => (!msg.preview ? startJob('maintenance', 'day_edges', msg) : { days: 4, days_changed: 2, starts: 2, ends: 1, preview: msg.preview }),

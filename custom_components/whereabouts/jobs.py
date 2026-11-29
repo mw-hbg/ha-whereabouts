@@ -374,6 +374,9 @@ class MaintenanceKind:
             _, renames = await runtime.zones.async_changes()
             only = state["params"].get("zones")
             ctx.update(zones=zone_snapshot(hass), renames=renames, only=set(only) if only is not None else None)
+            # 0.9.1: per day the zones valid then, and the own places
+            ctx["since"] = runtime.zones.since()
+            ctx["places"] = [dict(p) for p in runtime.places.places] if runtime.places else None
         jobs._ctx = ctx
         return files
 
@@ -394,7 +397,7 @@ class MaintenanceKind:
             func = lambda: m.positions_on_days(storage, files, ctx["zones"], True)  # noqa: E731
         else:
             func = lambda: m.zones_on_days(  # noqa: E731
-                storage, files, ctx["zones"], ctx["renames"], ctx["only"], True
+                storage, files, ctx["zones"], ctx["renames"], ctx["only"], True, ctx.get("since"), ctx.get("places")
             )
         return await jobs.hass.async_add_executor_job(jobs.run_in_backup, func)
 
@@ -408,6 +411,8 @@ class MaintenanceKind:
         runtime = jobs.runtime
         if action == "zones" and state["params"].get("ack") and runtime.zones is not None:
             await runtime.zones.async_ack()
+        if action == "zones" and state["params"].get("ack_places") and runtime.places is not None:
+            await runtime.places.async_ack()
         # zones changed stays that now need an address: look them up afterwards (when asked for)
         if (
             action == "zones"
@@ -585,6 +590,10 @@ async def async_import_day(jobs: JobManager, person: str, day: str, write: bool)
     points = await recorder_points(hass, person, day)
     if not points:
         return {"days": 1, "empty": 1}
+    if runtime.places is not None:  # 0.9.1: on the way inside an own place: its name
+        from .places import apply_places
+
+        apply_places(points, runtime.places.places, f"person.{person}")
 
     def prepare():
         complete_points(points, storage.zone)

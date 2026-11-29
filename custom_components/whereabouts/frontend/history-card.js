@@ -9,6 +9,7 @@ export const HISTORY_DEFAULTS = {
   start_period: 'today', // today | 3d | 7d | 4w
   simplify_points: 400, // points hidden from this many entries on (0 = always shown)
   show_legend: true,
+  show_lines: true, // 0.9.1: lines of the route (off: only the points, always shown)
   show_export: true,
   show_analysis: true, // 0.8.0: button "Evaluate a place"
   auto_refresh: true,
@@ -22,6 +23,7 @@ const EYE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9a3 3 0 0 
 const EYE_OFF = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11.83,9L15,12.16C15,12.11 15,12.05 15,12A3,3 0 0,0 12,9C11.94,9 11.89,9 11.83,9M7.53,9.8L9.08,11.35C9.03,11.56 9,11.77 9,12A3,3 0 0,0 12,15C12.22,15 12.44,14.97 12.65,14.92L14.2,16.47C13.53,16.8 12.79,17 12,17A5,5 0 0,1 7,12C7,11.21 7.2,10.47 7.53,9.8M2,4.27L4.28,6.55L4.73,7C3.08,8.3 1.78,10 1,12C2.73,16.39 7,19.5 12,19.5C13.55,19.5 15.03,19.2 16.38,18.66L16.81,19.08L19.73,22L21,20.73L3.27,3M12,7A5,5 0 0,1 17,12C17,12.64 16.87,13.26 16.64,13.82L19.57,16.75C21.07,15.5 22.27,13.86 23,12C21.27,7.61 17,4.5 12,4.5C10.6,4.5 9.26,4.75 8,5.2L10.17,7.35C10.74,7.13 11.35,7 12,7Z"/></svg>';
 const CALENDAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 19H5V8h14m-3-7v2H8V1H6v2H5c-1.11 0-2 .89-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2h-1V1m-1 11h-5v5h5v-5Z"/></svg>';
 const SEP = '<span class="trenner">·</span>'; // the same separator as in "Where is…?"
+const MANY_POINTS = 5000; // 0.9.1: without lines, from this many points a hint to the heatmap
 const MIN_HOP_M = 50; // 0.8.0: shorter hops between two stays do not count for the distance
 const ANALYSIS_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7m0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5M3 21h4v-2H3v2m14 0h4v-2h-4v2Z"/></svg>';
 const LINK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3m-2 16H5V5h7V3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7h-2v7Z"/></svg>';
@@ -80,6 +82,7 @@ export function defineHistoryCard(S, D) {
       this._config = S.cardConfig(HISTORY_DEFAULTS, this._info && this._info.settings, this._raw, 'history');
       // Zone switch in the legend while a card setting fixes it: only shown differently until leaving
       if (this._zonesShown !== undefined) this._config.show_zones = this._zonesShown;
+      if (this._linesShown !== undefined) this._config.show_lines = this._linesShown;
       // Start view and period: at the start and whenever they are changed
       const start = `${this._config.default_view}|${this._config.start_period}`;
       if (start !== this._startSig) {
@@ -544,7 +547,7 @@ export function defineHistoryCard(S, D) {
             .controls .segmented .segment:last-child { border-right: none; }
             .controls .segmented .segment.aktiv { background: var(--primary-color); color: var(--text-primary-color, #fff); }
             .personWahl { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-            .controls .personWahl .person { display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px 4px 4px; border-radius: 20px;
+            .controls .personWahl .person { display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px 4px 4px; border-radius: 12px;
                                             border: 2px solid var(--farbe); background: var(--card-background-color); color: var(--primary-text-color); }
             .controls .personWahl .person .bild { width: 28px; height: 28px; border-radius: 28%; background: var(--farbe) center/cover no-repeat;
                                                   color: #fff; font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
@@ -798,7 +801,8 @@ export function defineHistoryCard(S, D) {
       if (exportButton) exportButton.addEventListener('click', () => this._download());
       const analysisButton = this.querySelector('.statusbar .auswerten');
       if (analysisButton) analysisButton.addEventListener('click', () => this._analysis());
-      this.querySelector('.punkte-hinweis').addEventListener('click', () => {
+      this.querySelector('.punkte-hinweis').addEventListener('click', (e) => {
+        if (e.currentTarget.dataset.heat) { this._setMode('heat'); return; }
         if (this._map) this._map.setZoom(Math.max(13, this._map.getZoom() + 1));
       });
       this._initMap();
@@ -1090,6 +1094,18 @@ export function defineHistoryCard(S, D) {
     _simplify() {
       const plaque = this.querySelector('.punkte-hinweis');
       if (!this._map || !this._markerLayer) { if (plaque) plaque.hidden = true; return; }
+      if (this._config.show_lines === false) {
+        // 0.9.1: without lines the points are always shown; with very many a hint to the heatmap
+        if (!this._map.hasLayer(this._markerLayer)) this._markerLayer.addTo(this._map);
+        if (plaque) {
+          const n = this._visiblePoints().length;
+          plaque.hidden = n < MANY_POINTS;
+          plaque.dataset.heat = '1';
+          plaque.querySelector('.text').textContent = this._t('lines_off_many', { n });
+        }
+        return;
+      }
+      if (plaque) delete plaque.dataset.heat;
       const show = !this._large() || this._map.getZoom() >= 13;
       if (show && !this._map.hasLayer(this._markerLayer)) this._markerLayer.addTo(this._map);
       if (!show && this._map.hasLayer(this._markerLayer)) this._map.removeLayer(this._markerLayer);
@@ -1154,14 +1170,17 @@ export function defineHistoryCard(S, D) {
         return { heat, bounds };
       }
       const route = L.featureGroup();
-      const markers = L.layerGroup();
+      const markers = L.featureGroup();
+      const lines = this._config.show_lines !== false;
+      // 0.9.1: without lines only points are drawn - on a canvas, which stays fast with many of them
+      const renderer = lines ? undefined : (this._canvas = this._canvas || L.canvas({ padding: 0.3 }));
       const ends = L.layerGroup();
       // Each person in its colour: line and small points; start = white circle with ▶, end = coloured circle with flag.
       // A period is one continuous route over all its days.
       visible.forEach((person) => {
         const own = points.filter((p) => p.person === person.id);
         if (!own.length) return;
-        L.polyline(own.map((p) => [p.lat, p.lon]), { color: person.color, weight: 4, opacity: 0.8 }).addTo(route);
+        if (lines) L.polyline(own.map((p) => [p.lat, p.lon]), { color: person.color, weight: 4, opacity: 0.8 }).addTo(route);
         own.forEach((p, i) => {
           const isStart = i === 0 && own.length > 1;
           const isEnd = i === own.length - 1;
@@ -1179,13 +1198,18 @@ export function defineHistoryCard(S, D) {
           } else {
             marker = L.circleMarker([p.lat, p.lon], {
               radius: 5, color: this._dark ? S.shade(person.color, -0.35) : person.color, weight: 1, fillColor: person.color, fillOpacity: 0.6,
+              ...(renderer ? { renderer } : {}),
             });
             markers.addLayer(marker);
           }
           if (!forPicture) marker.bindPopup(() => this._popup(p), { className: 'wa-eintrag', closeButton: false, minWidth: 220, maxWidth: 300 });
         });
       });
-      const bounds = route.getLayers().length ? route.getBounds() : null;
+      let bounds = route.getLayers().length ? route.getBounds() : null;
+      if (!lines) {
+        const all = [...markers.getLayers(), ...ends.getLayers()].map((m) => m.getLatLng());
+        bounds = all.length ? L.latLngBounds(all) : null;
+      }
       return { route, markers, ends, bounds };
     }
 
@@ -1265,7 +1289,7 @@ export function defineHistoryCard(S, D) {
       const grey = this._dark ? '#d0d0d0' : '#666';
       return this._visiblePersons().map((p) => `<div class="eintrag"><span class="linie" style="background:${p.color}"></span>${esc(p.name)}</div>`).join('')
         + `<div class="eintrag hinweis">${this._symbol('start', grey, 18, true)}${esc(t('start'))}`
-        + `<span class="abstand"></span>${this._symbol('end', grey, 18, true)}${esc(t('end'))}</div>${zones}`;
+        + `<span class="abstand"></span>${this._symbol('end', grey, 18, true)}${esc(t('end'))}</div>${zones}${this._lineSwitchHtml()}`;
     }
 
     // "Show zones" in the legend: the same setting as on the settings page (zones_in).
@@ -1275,6 +1299,24 @@ export function defineHistoryCard(S, D) {
       const fixedByCard = this._raw && this._raw.show_zones !== undefined;
       const title = locked ? t('zones_switch_locked') : (fixedByCard ? t('zones_switch_card') : '');
       return `<label class="zonen${locked ? ' fest' : ''}"${title ? ` title="${esc(title)}"` : ''}><input type="checkbox" class="zonenZeigen"${this._config.show_zones ? ' checked' : ''}${locked ? ' disabled' : ''}>${esc(t('show_zones_short'))}</label>`;
+    }
+
+    // 0.9.1: "Show lines" in the legend (route only): the same setting as on the settings page
+    _lineSwitchHtml() {
+      const t = this._t;
+      const locked = ((this._info && this._info.locked_keys) || []).includes('show_lines');
+      return `<label class="zonen${locked ? ' fest' : ''}"><input type="checkbox" class="linienZeigen"${this._config.show_lines !== false ? ' checked' : ''}${locked ? ' disabled' : ''}>${esc(t('show_lines_short'))}</label>`;
+    }
+
+    async _toggleLines(show) {
+      this._config.show_lines = show;
+      this._drawMap(false);
+      if (this._raw && this._raw.show_lines !== undefined) { this._linesShown = show; return; } // the card's own setting wins
+      try {
+        await this._hass.callWS({ type: 'whereabouts/settings/save', scope: 'own', category: 'history', values: { show_lines: show } });
+      } catch (err) {
+        console.error('Whereabouts: lines setting not saved', err);
+      }
     }
 
     async _toggleZones(show) {
@@ -1317,6 +1359,8 @@ export function defineHistoryCard(S, D) {
         if (logBox) logBox.addEventListener('change', () => { this._heatLog = logBox.checked; this._drawMap(false); });
         const zones = div.querySelector('.zonenZeigen');
         if (zones) zones.addEventListener('change', () => this._toggleZones(zones.checked));
+        const lineBox = div.querySelector('.linienZeigen');
+        if (lineBox) lineBox.addEventListener('change', () => this._toggleLines(lineBox.checked));
         return div;
       };
       legend.addTo(this._map);

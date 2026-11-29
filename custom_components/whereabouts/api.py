@@ -435,7 +435,8 @@ def export_gpx_multi(groups: list[tuple[str, list[tuple[str, Stay]]]], timezone)
     multi = len(groups) > 1
     for person, rows in groups:
         for day, stay in rows:
-            label = stay.address or stay.state
+            # 0.9.1: an own place is named, not its address
+            label = stay.address if stay.state == "not_home" and stay.address else stay.state
             if multi:
                 label = f"{person}: {label}"
             lines.append(

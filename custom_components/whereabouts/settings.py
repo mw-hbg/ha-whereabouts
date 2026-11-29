@@ -102,6 +102,7 @@ CATEGORIES: dict[str, dict[str, tuple[Any, Any]]] = {
         # points of the route are hidden from this many entries on (0 = always shown)
         "simplify_points": (400, vol.All(vol.Coerce(int), vol.Range(min=0, max=100000))),
         "show_legend": (True, bool),
+        "show_lines": (True, bool),  # 0.9.1: lines of the route (off: only the points)
         "show_export": (True, bool),
         "show_analysis": (True, bool),  # 0.8.0: evaluation of a place
         "history_auto_refresh": (True, bool),

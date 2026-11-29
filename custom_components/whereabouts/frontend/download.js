@@ -290,12 +290,12 @@ export function exportEntries(S, { entries, format, name }) {
     const x = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]));
     const iso = (date, time) => new Date(`${date}T${time}`).toISOString();
     text = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Whereabouts" xmlns="http://www.topografix.com/GPX/1/1">\n${
-      entries.map((e) => `  <wpt lat="${Number(e.lat).toFixed(6)}" lon="${Number(e.lon).toFixed(6)}"><time>${iso(e.date, e.time)}</time><name>${x(e.person.split('.')[1])}: ${x(e.state === 'not_home' && e.address ? e.address : e.state)}</name></wpt>`).join('\n')
+      entries.map((e) => `  <wpt lat="${Number(e.lat).toFixed(6)}" lon="${Number(e.lon).toFixed(6)}"><time>${iso(e.date, e.time)}</time><name>${x(e.person.split('.')[1])}: ${x(e.state === 'not_home' && e.address ? e.address : (e.place || e.state))}</name></wpt>`).join('\n')
     }\n</gpx>\n`;
   } else {
     text = `person,date,start,end,state,latitude,longitude,address\n${entries.map((e) => [
       e.person.split('.')[1], e.date, e.time, e.end || e.time, e.state, Number(e.lat).toFixed(6), Number(e.lon).toFixed(6),
-      e.state === 'not_home' ? e.address || '' : '',
+      e.state !== 'home' ? e.address || '' : '', // 0.9.1: an own place keeps its address
     ].map(q).join(',')).join('\n')}\n`;
   }
   const blob = new Blob([text], { type: format === 'gpx' ? 'application/gpx+xml' : 'text/csv;charset=utf-8' });

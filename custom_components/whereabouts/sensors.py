@@ -105,12 +105,17 @@ def count_places(
     return sum(1 for _, _, _, seconds in totals if seconds >= MIN_PLACE_SECONDS)
 
 
-def last_address(stays: list[Stay]) -> tuple[str, Stay | None]:
-    """The address of the latest stay on the way that has one."""
+def last_address(stays: list[Stay], place_of: Callable[[Stay], str] | None = None) -> tuple[str, Stay | None, str]:
+    """The address of the latest stay on the way that has one - and the own place it lay in (0.9.1).
+
+    Only stays away and in own places keep an address (zones never have one).
+    """
     for stay in reversed(stays):
-        if stay.state == NOT_HOME and stay.address:
-            return stay.address, stay
-    return "", None
+        if stay.address and stay.state and stay.state != "home":
+            if stay.state != NOT_HOME:
+                return stay.address, stay, stay.state
+            return stay.address, stay, (place_of(stay) if place_of else "")
+    return "", None, ""
 
 
 @dataclass
@@ -120,6 +125,7 @@ class PersonValues:
     since: str = ""  # ISO time with offset
     address: str = ""
     address_time: str = ""
+    place: str = ""  # 0.9.1: the own place of the last address (then the sensor shows its name)
     distance_today_km: float = 0.0
     distance_month_km: float = 0.0
     time_by_state: dict[str, int] = field(default_factory=dict)
@@ -175,17 +181,18 @@ def person_values(
         if date < today:
             total += cache.day(storage, person, date)
     values.distance_month_km = round((total + day_distance_m(stays)) / 1000, 2)
-    address, stay = last_address(stays)
+    address, stay, place = last_address(stays, place_of)
     if not stay:
         # yesterday and before (a stay at home since days has no address today)
         for date in reversed([d for d in storage.days(person) if d < today][-31:]):
-            address, stay = last_address(storage.read_day(person, date))
+            address, stay, place = last_address(storage.read_day(person, date))
             if stay:
                 values.address_time = f"{date}T{stay.start}{stay.offset}"
                 break
     elif stay:
         values.address_time = f"{today}T{stay.start}{stay.offset}"
     values.address = address
+    values.place = place
     if state:
         values.since = storage.current_stay_since(person, state, today)
     return values

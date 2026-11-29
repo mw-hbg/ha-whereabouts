@@ -47,7 +47,7 @@ async def ws_save(hass: HomeAssistant, connection: websocket_api.ActiveConnectio
         connection.send_error(msg["id"], ERR_INVALID, str(err))
         return
     runtime.places_changed(hass)
-    connection.send_result(msg["id"], {"place": place})
+    connection.send_result(msg["id"], {"place": place, **_open(runtime)})
 
 
 @websocket_api.websocket_command(
@@ -62,4 +62,9 @@ async def ws_delete(hass: HomeAssistant, connection: websocket_api.ActiveConnect
         connection.send_error(msg["id"], ERR_INVALID, "Unknown place")
         return
     runtime.places_changed(hass)
-    connection.send_result(msg["id"], {})
+    connection.send_result(msg["id"], _open(runtime))
+
+
+def _open(runtime) -> dict:
+    """0.9.1: what is open about the places afterwards (the page asks whether to recalculate)."""
+    return {"place_changes": runtime.places.changes(), "place_names": sorted(runtime.places.names())}

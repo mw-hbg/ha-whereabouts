@@ -16,7 +16,7 @@ The rules are the same the live recording follows (see logger.py):
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field, replace
 
 from .storage import STATE_NOT_HOME, Point, distance_m, is_valid_time, point_end_key, point_key, same_stay, to_float
@@ -162,17 +162,27 @@ def recalculate_zones(
     zones: ZoneList,
     renames: dict[str, str] | None = None,
     only: set[str] | None = None,
+    place_of: Callable[[float, float], str] | None = None,
+    place_names: set[str] | None = None,
 ) -> tuple[list[Point], ZoneStats]:
     """New states for stored points (the list is changed in place and returned).
 
-    ``only``: zone names (plus "not_home" and ``GONE``); a point changes only
-    when its old or new state is one of them. None = all.
+    ``only``: zone and place names (plus "not_home" and ``GONE``); a point changes
+    only when its old or new state is one of them. None = all.
+    ``place_of`` (0.9.1): name of the own place a position on the way lies in ("" =
+    none) - zones win; a stay in a place keeps its address.
     """
-    names = {name for name, *_ in zones}
+    names = {name for name, *_ in zones} | (place_names or set())
     stats = ZoneStats()
     for point in points:
         stats.checked += 1
         new = zone_for_point(point, zones, renames)
+        in_place = False
+        if new == STATE_NOT_HOME and place_of is not None:
+            lat, lon = to_float(point.latitude), to_float(point.longitude)
+            name = place_of(lat, lon) if lat is not None and lon is not None else ""
+            if name:
+                new, in_place = name, True
         if new == point.state:
             continue
         if only is not None:
@@ -181,9 +191,9 @@ def recalculate_zones(
                 continue
         stats.changed += 1
         stats.transitions[(point.state, new)] += 1
-        if new != STATE_NOT_HOME:
+        if new != STATE_NOT_HOME and not in_place:
             point.address = ""
-        elif not point.address:
+        elif new == STATE_NOT_HOME and not point.address:
             stats.need_address += 1
         point.state = new
     return points, stats

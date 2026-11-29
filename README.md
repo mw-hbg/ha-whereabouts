@@ -13,8 +13,8 @@
 ## English
 
 Live map and long-term location history for the persons in Home Assistant –
-one integration with its own page in the sidebar and two dashboard cards,
-everything set up in the UI.
+one integration with its own page in the sidebar, two dashboard cards and
+sensors, everything set up in the UI.
 
 > **Status: in development (0.x)** – experimental until version 1.0.
 
@@ -23,10 +23,13 @@ everything set up in the UI.
 | | |
 |---|---|
 | **Sidebar page** | "Where is…?", "Location history" and a settings page in one place – like the Energy or Logbook page. Each user chooses which tabs they see. |
-| **"Where is…?" card** | All persons live on a full-screen map: place, "since", address when on the way, last fix. The map follows everyone until you move it yourself. |
-| **"Location history" card** | Where a person was on a chosen day – as a route on the map or as a table. Stays instead of a cloud of points ("Home 08:00 – 15:03"), addresses for places on the way, deleting single entries. |
+| **"Where is…?" card** | All persons live on a full-screen map: place, "since", address or own place when on the way, last fix. The map follows everyone until you move it yourself. |
+| **"Location history" card** | Where a person was on a day or in a period – as a route, a heatmap or a table. Stays instead of a cloud of points ("Home 08:00 – 15:03"), addresses and own places on the way, distance as the crow flies, deleting single entries. |
+| **Evaluation of a place** | How often and how long persons were at a place: a circle on the map or an own place, any period, per day, month or year – also as Excel and PDF. |
+| **Own places** | Named circles with a validity (e.g. the old school, a former home): stays on the way show their name. |
+| **Sensors** | Per person: stay since, distance today and this month, time in every zone, time on the way, places today, last address – for automations and dashboards. |
 | **Recording** | Stores a stay whenever a recorded person moves; kept until *you* delete it – not only the 10 days of the Home Assistant recorder. |
-| **Import and export** | CSV and GPX. Your history is never locked in. |
+| **Import and export** | CSV and GPX, import from the Home Assistant history. Your history is never locked in. |
 
 Both maps also exist as cards for your own dashboards. You can use Whereabouts
 with or without the sidebar entry.
@@ -45,11 +48,12 @@ server). Whereabouts puts the whole thing into **one integration**:
   one entry with a time span; inside a zone the exact position does not matter.
 - **Addresses that are right** – the geocoded location of the Companion app is only
   used when its position matches the point; OpenStreetMap fills the gaps.
+- **Evaluate, not only look** – visits to a place over years, distances, sensors.
 - **Settings per user, rights per user** – everybody chooses their own colours,
   names, pictures and views; the administrator sets defaults, locks categories
   and decides who may see and delete whose history (e.g. children only their own person).
 - **Clean data** – plain CSV files in your configuration folder, part of every
-  backup; import of CSV, GPX and old archives, export as CSV and GPX.
+  backup; every change of the data goes through a log and a trash first.
 - **Privacy first** – nothing is recorded until you choose persons; nothing
   leaves Home Assistant except, for places on the way without an address from the
   Companion app, a request to OpenStreetMap (can be switched off).
@@ -76,75 +80,63 @@ sensors → Geocoded location). Without it, addresses come only from OpenStreetM
 
 Set-up asks in two steps: first which persons Whereabouts works with (all are
 ticked; everywhere else only these can be chosen later), whether you want an
-entry in the sidebar and the address source; then whose history is recorded
-(chosen from the first step). Then open **Whereabouts** in the
-sidebar (German: **Standorte**) → **Settings**. Next to every setting an ⓘ explains
-what it does; actions that delete or overwrite something ask first.
+entry in the sidebar and the address source; then whose history is recorded.
+After the installation Whereabouts offers to take over what the Home Assistant
+history (recorder) still has – usually the last 10 days (**Import**, **Later**
+or **Do not offer again**).
 
-| Category | Who | What you can set |
+Then open **Whereabouts** in the sidebar (German: **Standorte**) → **Settings**.
+Next to every setting an ⓘ explains what it does; actions that delete or
+overwrite something ask first. The categories come in four groups:
+
+| Group | Category | What you can set |
 |---|---|---|
-| Views | every user | which views the Whereabouts dashboard shows, the start view (light or dark always follows Home Assistant) |
-| Persons | every user | who appears, order, display name, colour, profile picture (drop or choose a picture, or load one from the internet, and crop it in a circle – stored as 256 × 256), in which card (both, only "Where is…?", only "Location history"); warnings for similar colours and colours that are hard to see on the map |
-| Map | every user | map style (Esri, OpenStreetMap, CARTO, each with a link to examples; automatic fallback if a service fails), CARTO styles per map for light and dark mode (pick a dark style for light as well for an always dark map), the CARTO key ("API ✓" when it works), preferred map and – on phones and tablets – which map apps are offered (default: Apple Maps and Google Maps; never Apple Maps on Android; one app left = opens directly); for places in another time zone: both times (default), only Home Assistant's or only the local time (summer and winter time of every place included; another day gets the date) |
-| Zones, "Where is…?" display, "Location history" display | every user (advanced) | in which card zones are shown, zone colours, choose and colour single zones, recalculating the zones in the stored data (administrators), info bar, status bar, accuracy circle, following, start view (route, heat map or table), start period (today, last 3 or 7 days, last 4 weeks), legend, hiding the points of long routes (from 400 entries), automatic refresh and refresh interval |
-| Persons in Whereabouts | administrators | which Home Assistant persons Whereabouts works with at all |
-| Users | administrators, only when there are other users | one table: rules for everybody (see live / see history / delete history: all persons, own person, nobody), own rights per user, settings view, synchronising, "Edit" for the standard or a user; technical users (e.g. the MQTT user) hidden |
-| Dashboard | administrators | hide in the sidebar, name, icon |
-| Recording | administrators | recorded persons; accuracy and keeping: store interval (60 s), "same place" radius (50 m), deleting old history (default: never; the confirmation says how many days disappear tonight) |
-| Addresses | administrators | address source: Companion app, otherwise OpenStreetMap (default) · only Companion app · only OpenStreetMap · none; distance up to which the phone's address is used; address sensor per person (found automatically, a warning when there is none) |
-| Import and export | export: everybody (own rights), import: administrators | "Export data" (day or period, persons, CSV/GPX, several files as ZIP); import that merges into gaps of existing days (or skips or replaces them) with a preview per day, format help and a prompt for converting other apps' data (also Google Maps Timeline) with an AI assistant|
-| Data maintenance | administrators | adapt data to the recording rules, recalculate zones in the data, add time zones, fetch missing addresses |
-| Diagnostics | administrators | trackers, geocoded-location sensor and stored days per person |
+| Open tasks (administrators) | Tasks and progress | the running background job with progress bar and **Cancel**; what is still open: missing addresses (**Fetch**), changed zones, the offer to import from the Home Assistant history |
+| General (every user) | Views | which views the dashboard shows, the start view (light or dark always follows Home Assistant) |
+| | Persons | who appears, order, display name, colour, profile picture (drop, choose or load one from the internet and crop it – stored as 256 × 256), in which card; warnings for similar colours and colours that are hard to see on the map |
+| | Map | map style (Esri, OpenStreetMap, CARTO with own key, automatic fallback if a service fails), CARTO styles for light and dark, preferred map app and – on phones and tablets – which apps are offered; for places in another time zone: both times (default), only Home Assistant's or only the local time |
+| Advanced (every user) | Zones, "Where is…?" display, "Location history" display | in which card zones are shown, zone colours, single zones; info bar, status bar, accuracy circle, following; start view (route, heatmap or table), start period, legend, "Export" and "Evaluate" buttons, hiding the points of long routes, automatic refresh |
+| Administration | Persons in Whereabouts | which Home Assistant persons Whereabouts works with at all |
+| | Users (only when there are other users) | rights per user (see live / see history / delete history: all persons, own person, nobody), settings view, synchronising, "Edit" for the standard or a user, fixing categories or single settings |
+| | Dashboard | hide in the sidebar, name, icon |
+| | Recording | recorded persons; store interval (60 s), "same place" radius (50 m), ignoring positions less accurate than 100 m (a change of zone is always stored), deleting old history (default: never) |
+| | Addresses | Companion app, otherwise OpenStreetMap (default) · only Companion app · only OpenStreetMap · none; distance up to which the phone's address is used; address sensor per person |
+| | Places | own places – see [Own places](#own-places) |
+| | Sensors | create sensors (default: on) – see [Sensors](#sensors) |
+| | Import and export | export: everybody (own rights); import: administrators – see [Import and export](#import-and-export) |
+| | Data maintenance | adapt data to the recording rules, recalculate zones, add time zones, complete the edges of days, fetch missing addresses |
+| | Log and trash | every change of the data with its trash (restore), keeping the trash (30 days) |
+| | Diagnostics | trackers, geocoded-location sensor and stored days per person; **Download diagnostics** (counts and settings only – persons, coordinates, addresses and keys are redacted; also under **Devices & services → Whereabouts → ⋮ → Download diagnostics**) |
 
 **Own values and the standard:** a blue dot marks a setting with an own value
-(hovering shows what the standard would be); the arrow next to it goes back to
-the standard, and for 30 seconds **Restore** brings the value back. **Reset to
-standard** sets a whole category to the built-in values (greyed out when there is
-nothing to reset; afterwards 30 seconds **Restore own values**).
+(hovering shows the standard); the arrow next to it goes back to the standard,
+and for 30 seconds **Restore** brings the value back. **Reset to standard** sets a
+whole category to the built-in values. Switches and selections save at once; text
+and number fields with **Save** or Enter. Unsaved values are offered again on return.
 
 **More users:** everything about other users only appears when there is at least
-one user who is not an administrator. Then the category **Users** shows one table
-with the rules and settings for all users (the standard) and every user: rights,
-what applies (standard, own settings, synchronised, fixed settings), whether they
-see the settings view and whether they are **synchronised with the
-administrator's settings**. **Edit** switches the page to that user's settings
-(or the standard) until **Done**. **Set for all users** turns your values of a
-category into the standard. A category can be fixed for all users (with
-exceptions) or selected users; single settings can be fixed for one user. Fixed
-settings are greyed out for the user. When a new user appears, the next
-administrator who opens the settings is asked which settings the user starts with
-(like mine once, like mine synchronised, the built-in values, or later – until
-then like the administrator) and which rights they get.
+one user who is not an administrator. The category **Users** shows the rules for
+all users (the standard) and every user: rights, what applies (standard, own
+settings, synchronised with the administrator, fixed settings) and whether they
+see the settings view. **Edit** switches the page to that user's settings until
+**Done**; **Set for all users** turns your values of a category into the standard.
+When a new user appears, the next administrator is asked which settings and rights
+they start with.
 
-**Always a way back to the settings:** the dashboard can be hidden in the sidebar
-and administrators can hide the view **Settings**, too. The settings stay
-reachable at `/whereabouts/settings`, under **Settings → Devices & services →
-Whereabouts → Configure → Open settings**, and – for administrators, while the
-dashboard or the settings view is hidden – with a gear above the zoom buttons in
-both maps (also in cards on other dashboards).
-
-Switches and selections save at once; text and number fields only with **Save** or
-the Enter key. Leaving the page with unsaved fields asks first; unsaved values are
-offered again on return. All categories can be folded.
+**Always a way back to the settings:** the dashboard and the settings view can be
+hidden. The settings stay reachable at `/whereabouts/settings`, under **Settings →
+Devices & services → Whereabouts → Configure → Open settings**, and – for
+administrators, while they are hidden – with a gear above the zoom buttons in both maps.
 
 **Note on "see live":** this limits what Whereabouts shows. Every logged-in user
 can in principle see the persons' positions elsewhere in Home Assistant too; the
 **history**, however, is only handed out to users who may see it.
 
-All settings are stored in `.storage/whereabouts.settings` and are part of every
-Home Assistant backup, like the history.
-
-The options under **Settings → Devices & services → Whereabouts → Configure**
-still work: open the settings, dashboard (hide in the sidebar, name, icon),
-recording, addresses and import.
-
-**Wi-Fi trackers (optional):** A person in Home Assistant can have several
-trackers, e.g. the Companion app (GPS) and a router or ARP-scan tracker for the
-home network. Add them to the person under **Settings → People**; Home Assistant
-then combines them (at home the stationary tracker answers faster, away the GPS).
-Whereabouts uses exactly this person state, so no extra setting is needed. Only
-watch your **own home network** this way and only add devices that also run the
-Companion app – otherwise a phone lying at home makes the person "home".
+**Wi-Fi trackers (optional):** a person can have several trackers, e.g. the
+Companion app (GPS) and a router tracker. Add them to the person under
+**Settings → People**; Whereabouts uses the combined person state. Only add
+devices that also run the Companion app – otherwise a phone lying at home makes
+the person "home".
 
 ### The cards
 
@@ -156,15 +148,30 @@ filling the page use a view of type **Panel**.
 | Setting | "Where is…?" | "Location history" |
 |---|---|---|
 | Title | optional | optional |
-| Persons | as allowed and chosen on the settings page (or fewer); a tick per person on the map hides it until reload | same, only persons with a history you may see; the person buttons hide and show persons |
+| Persons | as allowed and chosen on the settings page (or fewer); a tick per person hides it until reload | same, only persons with a history you may see; the person buttons hide and show persons |
 | Per person (this card only) | display name, colour, picture, address sensor | display name, colour, picture |
-| Map | light/dark/like Home Assistant, Esri / OpenStreetMap / CARTO (own key), coordinates open in Google Maps (default), Apple Maps, OpenStreetMap, Waze or HERE; on phones and tablets a choice of apps | light/dark/like Home Assistant, Esri / OpenStreetMap / CARTO |
-| Zones | on/off, colour of Home and of the other zones, names from zoom | same |
-| Display | info bar with "Show everyone", status bar, GPS accuracy, follow at start, automatic refresh and interval | start with route, heat map or table, start period, legend (with a "Show zones" switch that changes the same setting as the settings page), "Export data" (also as map picture), hiding points of long routes (a note on the map says how many), automatic refresh and interval; a day or any period with grouped suggestions (suggestions without data are left out), route or heatmap |
+| Map | light/dark/like Home Assistant, Esri / OpenStreetMap / CARTO, coordinates open in Google Maps (default), Apple Maps, OpenStreetMap, Waze or HERE | light/dark/like Home Assistant, Esri / OpenStreetMap / CARTO |
+| Zones | on/off, colour of Home and of the other zones, names from zoom | same; own places are drawn with them (dashed) |
+| Display | info bar, status bar, GPS accuracy, follow at start, automatic refresh | start with route, heatmap or table, start period, legend, "Export" and "Evaluate" buttons, hiding points of long routes, automatic refresh |
 | Height | automatic (full height in a panel view), full screen or fixed | same |
 
-Without a colour, a person gets the same colour in both cards automatically.
-In YAML the same looks like this:
+**Choosing the period** (history card and evaluation): suggestions on the left
+(today, last 7 days, this month, last year, since the start …), a calendar on the
+right – one tap picks a day, two taps a period. The dates can also be typed in the
+fields **From** and **To** (e.g. 29.11.2026, 1.3.25 or 2026-11-29). A tap on the
+month in the header shows the months of the year, a tap on the year there shows
+twelve years – so you jump directly to another month or year. Days, months and
+years without data are greyed out.
+
+**Heatmap:** where a person spent time; short stays count little, from 2 hours
+fully. In the legend: "By number of visits instead of duration" and "Grade
+colours by total time per place".
+
+**Distance:** the status bar shows "approx. … km" per person, the table a row per
+day with the day's distance – as the crow flies between consecutive stays; hops
+under 50 m are GPS jitter and do not count. By road it is further.
+
+In YAML the live card looks like this (the history card takes the same keys where they apply):
 
 ```yaml
 type: custom:whereabouts-live-card
@@ -182,102 +189,135 @@ zone_color_home: "#2E7D32"
 zone_color: "#EF6C00"
 ```
 
+### Evaluation of a place
+
+**Evaluate** in the status bar of the history card: choose a circle on the map (tap
+sets the centre, drag the centre or the edge) or an **own place**, a period (no
+upper limit; with many daily files a note says it may take a few minutes), the
+persons and the minimum duration. The table shows visits, days with a visit, total
+time and the longest visit per day, month or year, with a total per person, and
+below every single visit. Stays less than 15 minutes apart count as one visit
+(also across midnight); visits shorter than the minimum duration (default 10
+minutes) are passing through and only count with **Count passing through**.
+
+The calculation runs month by month on the server and can be cancelled; the result
+stays for 30 minutes. **Excel** (.xlsx, sheets "Summary" and "Visits") and **PDF**
+(A4, selection in the header) can be downloaded and – where the device can – shared;
+in the Home Assistant apps through a signed link ("Download", on iOS "Open"). The
+files stay for 24 hours. Everybody may evaluate the persons whose history they may see.
+
+### Own places
+
+**Settings → Places** (administrators): a name, a centre with radius chosen on a
+map, **valid from / to** (empty = open – e.g. the old school or a former home) and
+optionally persons (none = everybody).
+
+- A stay on the way (not in a zone) inside a place that is valid on that day shows
+  the name of the place instead of the address – in the history card (map, table,
+  popup) and in "Where is…?". **Zones always come first.** Inside two places the
+  nearer one (measured in its radius) wins.
+- The history card draws the places valid in the period as dashed circles
+  (with the switch "Show zones").
+- The evaluation can take a place as its circle; the period is limited to its
+  validity, and Excel and PDF name the place.
+- Nothing is written into the daily files – places can be changed afterwards.
+- Users see the places without persons and those of the persons whose history they may see.
+
+### Sensors
+
+On by default (**Settings → Sensors**). Per recorded person a device
+**Whereabouts <name>** with:
+
+| Sensor | Value |
+|---|---|
+| Stay since | start of the current stay (also across midnight) |
+| Distance today / Distance this month | km as the crow flies, like the history card |
+| Time in <zone> today | minutes in every zone (including Home); a new zone gets its sensor, a deleted one loses it |
+| Time on the way today | minutes outside every zone |
+| Places today | different places with at least 10 minutes (zone, own place or address) |
+| Last address | the latest address on the way (attribute `time`) – **disabled at first** |
+
+A device **Whereabouts** carries the diagnostic sensors **Size of the history** (MB)
+and **Missing addresses** – e.g. for a notification when addresses are missing.
+
+The values come from the daily files and survive a restart; they follow every
+stored point, changes of the data, every 5 minutes and midnight. **Privacy:** every
+Home Assistant user sees sensors, whatever their rights in Whereabouts, and the
+recorder stores their values – that is why "Last address" is disabled until you
+enable it under **Settings → Devices & services → Entities**. Switched off, all
+sensors and devices of Whereabouts are removed; a person no longer recorded loses theirs.
+
+### Import and export
+
+**Export** (history card or settings, everybody for the persons they may see): a day
+or a period, persons, CSV or GPX, one file or a ZIP with one file per day and/or
+person; in the history card also a picture of the map (JPG) and the selected
+entries of the table. Long periods (more than about three months, administrators)
+run as a background job month by month into a ZIP file (one file per person and
+year), then **Download** (the file stays for 24 hours). Directly:
+`/api/whereabouts/export?persons=person.x&from=2026-01-01&to=2026-01-31&format=csv`
+(optional `split_day=1`, `split_person=1`).
+
+**Import** (administrators, **Settings → Import and export**):
+
+- **From a file:** the Whereabouts CSV format, GPX (tracks, routes, waypoints) and
+  the daily files of the original script version (single file or ZIP). The format
+  is described in [FORMAT.md](FORMAT.md#english). A prompt for an AI assistant
+  converts other apps' data (also Google Maps Timeline exports and large files).
+- **From the Home Assistant history (recorder):** one person and day per step,
+  only gaps are filled. Home Assistant keeps its history for 10 days by default.
+
+By default existing days are merged: only entries that fall into a gap are added;
+you can also skip days with data or replace whole days. Every point gets the zone
+it lies in, and the recording rules apply. A preview shows per day what would
+happen, and you tick the days to import. Missing addresses can be fetched afterwards.
+
+**Data maintenance** (administrators): **Adapt data to the recording rules**,
+**Recalculate zones in the data** (after zones were added, changed, renamed or
+removed; the settings page asks once), **Add time zones** (for data from before
+0.7), **Complete the edges of days** and **Fetch missing addresses** (OpenStreetMap,
+one request per second, pause/resume/cancel). The long actions run as one
+background job with progress: **Cancel** stops after the current day, a restart of
+Home Assistant does not lose it, and only one job runs at a time.
+
+**Log and trash:** before the data maintenance, an import, deleting entries or the
+automatic deletion of old days change a day, the old file goes to the trash
+(`<config>/whereabouts/trash/`, log `journal.json`) for 30 days by default – every
+change can be restored from the log.
+
 ### Privacy and security
 
 - The history is stored only in `<config>/whereabouts/history/` – outside `www/`,
   so it is **not** reachable via `/local/` or any other web address.
-- Before the data maintenance, an import or deleting entries changes days, the old
-  files are kept in `<config>/whereabouts/trash/` (log: `journal.json`) for 30 days by
-  default, so the change can be restored. Deleted entries therefore only disappear
-  completely once the trash is emptied (option "Empty the trash after … days").
 - The cards read the history only through Home Assistant's authenticated
-  connection; every request is checked against the logged-in user.
-- Addresses come first from the Companion app. Only if it has no fitting address,
-  the coordinates of that place are sent to `nominatim.openstreetmap.org` (max. one request per 1.5 s,
-  results cached locally), as its
-  [usage policy](https://operations.osmfoundation.org/policies/nominatim/) requires.
-- The live map shows only what every Home Assistant user can see anyway.
+  connection; every request is checked against the logged-in user and their rights.
+- Deleted entries disappear completely once the trash is emptied (default after 30 days).
+- Sensors are visible to every Home Assistant user and stored by the recorder (see
+  [Sensors](#sensors)); "Last address" is therefore disabled at first.
+- Downloads (exports, evaluations) are only reachable through a signed link that
+  expires; the files are deleted after 24 hours.
+- The diagnostics download contains no positions, addresses, names or keys.
 
 ### Connections to the outside
 
 | What | From where | Sends |
 |---|---|---|
-| Recording, history, import, export | Home Assistant | nothing – works fully local |
+| Recording, history, evaluation, sensors, import, export | Home Assistant | nothing – works fully local |
 | Addresses from the Companion app (geocoded location) | Home Assistant | nothing – the app already sent them |
-| Addresses from OpenStreetMap (default: only if the Companion app has none; can be switched off) | Home Assistant → `nominatim.openstreetmap.org` | coordinates of places on the way – also when an administrator starts "Fetch missing addresses" |
-| Map tiles | **your browser / app** → Esri, OpenStreetMap or CARTO (as chosen in the card) | the visible map area (like any online map) |
-| Map library (Leaflet) | Home Assistant itself | nothing – bundled, no CDN |
-| Time zone of a place (tzfpy) | Home Assistant | nothing – offline, data installed with the integration |
+| Addresses from OpenStreetMap (default: only if the Companion app has none; can be switched off) | Home Assistant → `nominatim.openstreetmap.org` | coordinates of places on the way (max. one request per 1.5 s, results cached, as the [usage policy](https://operations.osmfoundation.org/policies/nominatim/) requires) |
+| Map tiles | **your browser / app** → Esri, OpenStreetMap or CARTO | the visible map area (like any online map) |
+| Map library (Leaflet), PDF and Excel | Home Assistant itself | nothing – bundled, no CDN |
+| Time zone of a place (tzfpy) | Home Assistant | nothing – offline |
 
-Without internet the recording and the history keep working; only the map
-background stays empty.
-
-### Import and export
-
-Import: **Settings → Import and export** on the sidebar page (or **Configure →
-Import history**). Supported are the Whereabouts CSV
-format, GPX (tracks, routes, waypoints) and the daily files of the original
-script version (single file or ZIP). By default existing days are merged: only
-entries that fall into a gap (a time without a stored stay) are added. You can
-also skip days that already have data (only new days are taken) or replace whole
-days. Every point gets the Home Assistant zone it lies in (unless the file
-already names one), and the recording rules apply to every format: points at the
-same place (within the "same place" radius) become one stay, and points on the
-way that are closer in time than the store interval are thinned out (a change of
-zone is always kept). A preview shows per day what would happen – including how
-many points from the file become how many stays and how many are thinned out –
-and you tick the days to import. Days outside the period you keep history for
-are marked and not ticked; a hint appears if recording is off for the person
-(importing still works). What is merged or thinned out is gone for good and the
-file itself is not stored, so keep the source file. If stays away have no
-address afterwards, **Fetch addresses** gets them. The format is described in
-[FORMAT.md](FORMAT.md#english). The prompt for an AI assistant ("Have data from
-another app converted") also handles Google Maps Timeline exports (`Timeline.json`
-from the phone, older Takeout exports "Semantic Location History" and
-`Records.json`) and large files (via a short script).
-
-**Data maintenance** (administrators, own category in the settings):
-
-- **Adapt data to the recording rules** applies today's rules to stored days.
-  You choose persons and a period; a preview says how many entries are merged or
-  thinned out. This cannot be undone.
-- **Fetch missing addresses** looks up stays away (`not_home`) without an
-  address at OpenStreetMap Nominatim, in the background with exactly one request
-  per second; places close together (within "same place") are asked only once.
-  It shows its progress, can be paused, resumed or cancelled and continues after
-  a restart of Home Assistant.
-- **Recalculate zones in the data** – see below (also in **Zones**).
-- **Add time zones**: since 0.7 every time is stored with its offset from UTC, so
-  the hour from 2 to 3 o'clock that occurs twice when the clocks go back stays
-  unambiguous, and places outside Home Assistant's time zone keep their time zone
-  (looked up offline from the coordinates). This adds both to older data; where
-  the time in the data jumps back, winter time applies, otherwise summer time is
-  assumed. Imports get both right away.
-
-**Recalculate zones in the data** (administrators, **Settings → Zones → Choose
-and colour zones**): every stored entry gets the zone it lies in with today's
-zones (the smallest zone wins; an entry up to 100 m outside its previous zone
-keeps it, because GPS is not exact). A renamed zone gives the entries the new
-name; for a deleted zone they become away (`not_home`) and can then get an
-address. You choose the zones (single ones or all, plus "Away" and "Zones that
-no longer exist"), persons and period, with a preview. When zones were added,
-changed, renamed or removed in Home Assistant, the settings page asks
-administrators once when opened: **Recalculate**, **Later** (asks again next
-time) or **Don't ask again** (for these changes; the button stays).
-
-Export: **Export data** in the history card or on the settings page – a day or a
-period, one or more persons, CSV or GPX, one file or a ZIP with one file per day
-and/or person; in the history card also a picture of the map (JPG) and the
-selected entries of the table. Directly:
-`/api/whereabouts/export?persons=person.x,person.y&from=2026-01-01&to=2026-01-31&format=csv`
-(optional `split_day=1`, `split_person=1`).
+Without internet the recording, the history and the sensors keep working; only the
+map background stays empty.
 
 ### Uninstalling
 
 Remove the integration under **Devices & services**, then in the **Marketplace**. The recorded
 history is **kept on purpose** in `<config>/whereabouts/` – delete the folder if
 you don't need it any more. If you add the integration again, the history is
-there again.
+there again. Settings and own places are in `.storage/whereabouts.*`.
 
 ### Languages
 
@@ -296,8 +336,8 @@ MIT – see [LICENSE](LICENSE). Third-party software and services: [THIRD_PARTY_
 ## Deutsch
 
 Live-Karte und dauerhafter Standortverlauf für die Personen in Home Assistant –
-eine Integration mit eigener Seite in der Seitenleiste und zwei Dashboard-Karten,
-alles in der Oberfläche eingerichtet.
+eine Integration mit eigener Seite in der Seitenleiste, zwei Dashboard-Karten und
+Sensoren, alles in der Oberfläche eingerichtet.
 
 > **Stand: in Entwicklung (0.x)** – experimentell bis Version 1.0.
 
@@ -306,166 +346,167 @@ alles in der Oberfläche eingerichtet.
 | | |
 |---|---|
 | **Seite in der Seitenleiste** | „Wo ist…?“, „Standortverlauf“ und eine Einstellungsseite an einem Ort – wie die Seiten Energie oder Logbuch. Jeder Benutzer wählt, welche Reiter er sieht. |
-| **Karte „Wo ist…?“** | Alle Personen live auf einer bildschirmfüllenden Karte: Ort, „seit“, Adresse unterwegs, letzte Ortung. Die Karte folgt allen, bis man sie selbst verschiebt. |
-| **Karte „Standortverlauf“** | Wo eine Person an einem gewählten Tag war – als Route auf der Karte oder als Tabelle. Aufenthalte statt Punktwolke („Zuhause 08:00 – 15:03“), Adressen für Orte unterwegs, einzelne Einträge löschen. |
-| **Aufzeichnung** | Speichert einen Aufenthalt, sobald sich eine aufgezeichnete Person bewegt; bleibt erhalten, bis *du* ihn löschst – nicht nur die 10 Tage des Home-Assistant-Recorders. |
-| **Import und Export** | CSV und GPX. Deine Daten sind nie eingesperrt. |
+| **Karte „Wo ist…?“** | Alle Personen live auf einer Vollbildkarte: Ort, „seit“, unterwegs Adresse oder eigener Ort, letzte Ortung. Die Karte folgt allen, bis du sie selbst verschiebst. |
+| **Karte „Standortverlauf“** | Wo eine Person an einem Tag oder in einem Zeitraum war – als Route, Heatmap oder Tabelle. Aufenthalte statt Punktwolke („Zuhause 08:00 – 15:03“), Adressen und eigene Orte unterwegs, Strecke als Luftlinie, einzelne Einträge löschen. |
+| **Orts-Auswertung** | Wie oft und wie lange Personen an einem Ort waren: Kreis auf der Karte oder eigener Ort, beliebiger Zeitraum, nach Tag, Monat oder Jahr – auch als Excel und PDF. |
+| **Eigene Orte** | Benannte Kreise mit Gültigkeit (z. B. die alte Schule, ein früheres Zuhause): Aufenthalte unterwegs zeigen ihren Namen. |
+| **Sensoren** | Je Person: Aufenthalt seit, Strecke heute und diesen Monat, Zeit in jeder Zone, Zeit unterwegs, Orte heute, letzte Adresse – für Automationen und Dashboards. |
+| **Aufzeichnung** | Speichert einen Aufenthalt, sobald sich eine aufgezeichnete Person bewegt; bleibt, bis *du* ihn löschst – nicht nur die 10 Tage des Home-Assistant-Recorders. |
+| **Import und Export** | CSV und GPX, Import aus dem Verlauf von Home Assistant. Dein Verlauf ist nie eingesperrt. |
 
-Beide Karten gibt es auch für eigene Dashboards. Whereabouts lässt sich mit oder
-ohne Eintrag in der Seitenleiste nutzen.
+Beide Karten gibt es auch als Karten für eigene Dashboards. Whereabouts
+funktioniert mit oder ohne Eintrag in der Seitenleiste.
 
 ### Warum Whereabouts?
 
 Für Teile davon gibt es gute Projekte – z. B. die
-[Location Timeline Card](https://github.com/konewka17/timeline_card) (Zeitachse aus dem
-Recorder-Verlauf), [GPS Timeline](https://github.com/iamyacin/gps-timeline)
+[Location Timeline Card](https://github.com/konewka17/timeline_card) (Zeitleiste aus
+dem Recorder-Verlauf), [GPS Timeline](https://github.com/iamyacin/gps-timeline)
 (unbegrenzte Punktspeicherung) und [Dawarich](https://dawarich.app) (eigener
 Server). Whereabouts bringt das Ganze in **eine Integration**:
 
-- **Live-Karte und Verlauf zusammen** – eine Installation, beide Karten im
-  gleichen Stil (eine Person bekommt automatisch dieselbe Farbe).
-- **Aufenthalte statt Rohpunkte** – aufeinanderfolgende Punkte am selben Ort
-  werden ein Eintrag mit Zeitraum; in einer Zone zählt die genaue Position nicht.
+- **Live-Karte und Verlauf zusammen** – eine Installation, dasselbe Aussehen in
+  beiden Karten (eine Person bekommt automatisch dieselbe Farbe).
+- **Aufenthalte statt Rohpunkte** – aufeinanderfolgende Punkte am selben Ort werden
+  ein Eintrag mit Zeitspanne; in einer Zone spielt die genaue Position keine Rolle.
 - **Adressen, die stimmen** – der geokodierte Standort der Companion App wird nur
-  genommen, wenn seine Position zum Punkt passt; OpenStreetMap füllt die Lücken.
-- **Einstellungen und Rechte pro Benutzer** – jeder wählt seine eigenen Farben,
-  Namen, Bilder und Ansichten; der Administrator legt Standards fest, sperrt
-  Kategorien und bestimmt, wer wessen Verlauf sehen und löschen darf (z. B.
-  Kinder nur ihre eigene Person).
-- **Saubere Daten** – einfache CSV-Dateien im Konfigurationsordner, Teil jeder
-  Sicherung; Import von CSV, GPX und alten Archiven, Export als CSV und GPX.
+  genutzt, wenn seine Position zum Punkt passt; OpenStreetMap füllt die Lücken.
+- **Auswerten, nicht nur anschauen** – Besuche eines Orts über Jahre, Strecken, Sensoren.
+- **Einstellungen und Rechte pro Benutzer** – jeder wählt eigene Farben, Namen,
+  Bilder und Ansichten; der Administrator legt Standards fest, sperrt Kategorien
+  und bestimmt, wer wessen Verlauf sehen und löschen darf (z. B. Kinder nur die eigene Person).
+- **Saubere Daten** – einfache CSV-Dateien im Konfigurationsordner, Teil jedes
+  Backups; jede Änderung der Daten läuft vorher über Protokoll und Papierkorb.
 - **Datenschutz zuerst** – aufgezeichnet wird erst, wenn du Personen auswählst;
-  nichts verlässt Home Assistant außer – für Orte unterwegs ohne Adresse aus der
+  nichts verlässt Home Assistant außer – für Orte unterwegs ohne Adresse der
   Companion App – eine Anfrage an OpenStreetMap (abschaltbar).
 
 ### Installation
 
 Benötigt Home Assistant **2026.11** oder neuer. Whereabouts wird über den
-**Marketplace** installiert (seit 2026.11 fest in Home Assistant eingebaut). Oben auf **Open in the Marketplace** klicken, oder von Hand:
+**Marketplace** installiert (seit 2026.11 in Home Assistant eingebaut). Klicke oben auf **Open in the Marketplace** oder von Hand:
 
-1. **Einstellungen → Marketplace → Über Link hinzufügen** → `https://github.com/mw-hbg/ha-whereabouts`.
-   Beim ersten Mal fragt Home Assistant nach einer Verbindung zu GitHub (ein Code, den du auf GitHub eingibst; nur lesend).
+1. **Einstellungen → Marketplace → Aus Link hinzufügen** → `https://github.com/mw-hbg/ha-whereabouts`.
+   Beim ersten Mal bittet Home Assistant, GitHub zu verbinden (ein Code, den du bei GitHub eingibst; nur lesend).
 2. **Whereabouts** öffnen → **Installieren**. Ein Neustart ist meist nicht nötig – falls doch,
-   meldet es ein Reparatur-Hinweis (**Einstellungen → System → Reparaturen**).
-3. Oben auf **Add integration** klicken, oder **Einstellungen → Geräte & Dienste → + Integration hinzufügen → Whereabouts**.
+   sagt es ein Reparaturhinweis (**Einstellungen → System → Reparaturen**).
+3. Oben auf **Add integration** klicken oder **Einstellungen → Geräte & Dienste → + Integration hinzufügen → Whereabouts**.
 
 Updates erscheinen im Marketplace und unter **Einstellungen → Updates**; nach einem
-Update Home Assistant neu starten, wenn der Reparatur-Hinweis darum bittet.
+Update Home Assistant neu starten, wenn der Reparaturhinweis darum bittet.
 
 ### Einrichtung
 
-**Für Adressen:** In der Home-Assistant-Companion-App auf jedem Smartphone den
-Sensor **Geokodierter Standort** einschalten (Einstellungen der App → Companion App
-→ Sensoren bzw. Sensoren verwalten → Geokodierter Standort). Ohne ihn kommen
-Adressen nur von OpenStreetMap.
+**Für Adressen:** In der Home-Assistant-Companion-App auf jedem Handy den Sensor
+**Geokodierter Standort** einschalten (App-Einstellungen → Companion App →
+Sensoren / Sensoren verwalten → Geokodierter Standort). Ohne ihn kommen Adressen
+nur von OpenStreetMap.
 
-Die Einrichtung fragt in zwei Schritten: zuerst, mit welchen Personen
-Whereabouts arbeitet (alle angehakt; überall sonst stehen später nur diese zur
-Auswahl), ob es einen Eintrag in der Seitenleiste geben soll und nach der
-Adressquelle; dann, wessen Verlauf aufgezeichnet wird (aus dem ersten Schritt).
-Danach in der
-Seitenleiste **Standorte** (englisch: **Whereabouts**) → **Einstellungen** öffnen.
-Neben jeder Einstellung erklärt ein ⓘ, was sie bewirkt; alles, was etwas löscht
-oder überschreibt, fragt vorher nach.
+Die Einrichtung fragt in zwei Schritten: zuerst, mit welchen Personen Whereabouts
+arbeitet (alle sind angehakt; überall sonst sind später nur diese wählbar), ob du
+einen Eintrag in der Seitenleiste willst und die Adressquelle; dann, wessen Verlauf
+aufgezeichnet wird. Nach der Installation bietet Whereabouts an, zu übernehmen, was
+der Verlauf von Home Assistant (Recorder) noch hat – meist die letzten 10 Tage
+(**Importieren**, **Später** oder **Nicht mehr anbieten**).
 
-| Kategorie | Wer | Was man einstellt |
+Danach in der Seitenleiste **Standorte** → **Einstellungen** öffnen. Neben jeder
+Einstellung erklärt ein ⓘ, was sie bewirkt; Aktionen, die etwas löschen oder
+überschreiben, fragen vorher. Die Kategorien stehen in vier Gruppen:
+
+| Gruppe | Kategorie | Was du einstellst |
 |---|---|---|
-| Ansichten | jeder Benutzer | welche Ansichten das Whereabouts-Dashboard zeigt, die Startansicht (hell oder dunkel folgt immer Home Assistant) |
-| Personen | jeder Benutzer | wer erscheint, Reihenfolge, Anzeigename, Farbe, Profilbild (Bild ablegen oder auswählen oder aus dem Internet laden und im Kreis zuschneiden – gespeichert als 256 × 256), in welcher Karte (beide, nur „Wo ist…?“, nur „Standortverlauf“); Hinweise bei ähnlichen und auf der Karte schlecht sichtbaren Farben |
-| Karte | jeder Benutzer | Kartenstil (Esri, OpenStreetMap, CARTO, jeweils mit Link zu Beispielen; automatischer Ersatz, wenn ein Dienst ausfällt), CARTO-Stile je Karte für den hellen und dunklen Modus (für eine immer dunkle Karte auch bei „Hell“ einen dunklen Stil wählen), der CARTO-Schlüssel („API ✓“, wenn er funktioniert), bevorzugte Karte und – auf Handy und Tablet – welche Karten-Apps zur Wahl stehen (Standard: Apple Karten und Google Maps; auf Android nie Apple Karten; nur eine App übrig = öffnet direkt); bei Orten in einer anderen Zeitzone: beide Zeiten (Standard), nur die von Home Assistant oder nur die Ortszeit (Sommer- und Winterzeit jedes Orts berücksichtigt; ein anderer Tag bekommt das Datum) |
-| Zonen, Anzeige „Wo ist…?“, Anzeige „Standortverlauf“ | jeder Benutzer (erweitert) | in welcher Karte Zonen erscheinen, Zonenfarben, einzelne Zonen auswählen und einfärben, Zonen in den gespeicherten Daten neu berechnen (Administratoren), Infoleiste, Statusleiste, Genauigkeitskreis, Folgen, Startansicht (Route, Heatmap oder Tabelle), Startzeitraum (heute, letzte 3 oder 7 Tage, letzte 4 Wochen), Legende, Punkte langer Routen ausblenden (ab 400 Einträgen), automatisch aktualisieren und Aktualisierungsintervall |
-| Personen in Whereabouts | Administratoren | mit welchen Personen aus Home Assistant Whereabouts überhaupt arbeitet |
-| Benutzer | Administratoren, nur wenn es weitere Benutzer gibt | eine Tabelle: Regeln für alle (live sehen / Verlauf sehen / Verlauf löschen: alle Personen, eigene Person, niemand), eigene Rechte pro Benutzer, Ansicht Einstellungen, Synchronisieren, „Bearbeiten“ für den Standard oder einen Benutzer; technische Benutzer (z. B. der MQTT-Benutzer) ausgeblendet |
-| Dashboard | Administratoren | in der Seitenleiste ausblenden, Name, Symbol |
-| Aufzeichnung | Administratoren | aufgezeichnete Personen; Genauigkeit und Aufbewahrung: Speicherabstand (60 s), Umkreis „gleicher Ort“ (50 m), alten Verlauf löschen (Standard: nie; die Bestätigung nennt, wie viele Tage heute Nacht verschwinden) |
-| Adressen | Administratoren | Adressquelle: Companion App, sonst OpenStreetMap (Standard) · nur Companion App · nur OpenStreetMap · keine; Abstand, bis zu dem die Handy-Adresse übernommen wird; Adress-Sensor je Person (automatisch gefunden, Hinweis, wenn keiner da ist) |
-| Import und Export | Export: jeder (eigene Rechte), Import: Administratoren | „Daten exportieren“ (Tag oder Zeitraum, Personen, CSV/GPX, mehrere Dateien als ZIP); Import, der Lücken vorhandener Tage ergänzt (oder sie überspringt oder ersetzt), mit Vorschau pro Tag, Formathilfe und einem Text, mit dem ein KI-Assistent Daten anderer Apps (auch Google Maps Timeline) umwandelt|
-| Datenpflege | Administratoren | Daten an Aufzeichnungsregeln anpassen, Zonen in den Daten neu berechnen, Zeitzonen ergänzen, Adressen nachholen |
-| Diagnose | Administratoren | Tracker, Sensor „Geokodierter Standort“ und gespeicherte Tage pro Person |
+| Offene Aufgaben (Administratoren) | Aufgaben und Fortschritt | der laufende Hintergrundauftrag mit Fortschrittsbalken und **Abbrechen**; was noch offen ist: fehlende Adressen (**Nachladen**), geänderte Zonen, das Angebot zum Import aus dem Verlauf |
+| Allgemein (jeder Benutzer) | Ansichten | welche Ansichten das Dashboard zeigt, die Startansicht (hell oder dunkel folgt immer Home Assistant) |
+| | Personen | wer erscheint, Reihenfolge, Anzeigename, Farbe, Profilbild (ablegen, wählen oder aus dem Internet laden und zuschneiden – gespeichert als 256 × 256), in welcher Karte; Warnungen bei ähnlichen und schlecht sichtbaren Farben |
+| | Karte | Kartenstil (Esri, OpenStreetMap, CARTO mit eigenem Schlüssel, automatischer Ersatz, wenn ein Dienst ausfällt), CARTO-Stile für hell und dunkel, bevorzugte Karten-App und – auf Handys und Tablets – welche Apps angeboten werden; für Orte in einer anderen Zeitzone: beide Zeiten (Standard), nur die von Home Assistant oder nur die Ortszeit |
+| Erweitert (jeder Benutzer) | Zonen, Anzeige „Wo ist…?“, Anzeige „Standortverlauf“ | in welcher Karte Zonen erscheinen, Zonenfarben, einzelne Zonen; Infoleiste, Statusleiste, Genauigkeitskreis, Folgen; Startansicht (Route, Heatmap oder Tabelle), Startzeitraum, Legende, Knöpfe „Export“ und „Auswertung“, Punkte langer Routen ausblenden, automatische Aktualisierung |
+| Verwaltung | Personen in Whereabouts | mit welchen Personen von Home Assistant Whereabouts überhaupt arbeitet |
+| | Benutzer (nur wenn es weitere Benutzer gibt) | Rechte je Benutzer (live sehen / Verlauf sehen / Verlauf löschen: alle Personen, eigene Person, niemand), Einstellungsansicht, Synchronisieren, „Bearbeiten“ für den Standard oder einen Benutzer, Kategorien oder einzelne Einstellungen festlegen |
+| | Dashboard | in der Seitenleiste ausblenden, Name, Symbol |
+| | Aufzeichnung | aufgezeichnete Personen; Speicherabstand (60 s), Umkreis „gleicher Ort“ (50 m), Positionen ungenauer als 100 m ignorieren (ein Zonenwechsel wird immer gespeichert), alten Verlauf löschen (Standard: nie) |
+| | Adressen | Companion App, sonst OpenStreetMap (Standard) · nur Companion App · nur OpenStreetMap · keine; bis zu welchem Abstand die Adresse des Handys gilt; Adresssensor je Person |
+| | Orte | eigene Orte – siehe [Eigene Orte](#eigene-orte) |
+| | Sensoren | Sensoren anlegen (Standard: an) – siehe [Sensoren](#sensoren) |
+| | Import und Export | Export: jeder (eigene Rechte); Import: Administratoren – siehe [Import und Export](#import-und-export) |
+| | Datenpflege | Daten an die Aufzeichnungsregeln anpassen, Zonen neu berechnen, Zeitzonen ergänzen, Tagesrand ergänzen, fehlende Adressen nachladen |
+| | Protokoll und Papierkorb | jede Änderung der Daten mit ihrem Papierkorb (wiederherstellen), Aufbewahrung des Papierkorbs (30 Tage) |
+| | Diagnose | Tracker, Sensor „Geokodierter Standort“ und gespeicherte Tage je Person; **Diagnose herunterladen** (nur Zähler und Einstellungen – Personen, Koordinaten, Adressen und Schlüssel sind geschwärzt; auch unter **Geräte & Dienste → Whereabouts → ⋮ → Diagnose herunterladen**) |
 
-**Eigene Werte und Standard:** Ein blauer Punkt kennzeichnet eine Einstellung mit
-eigenem Wert (der Hinweis nennt, was Standard wäre); der Pfeil daneben geht zurück
-zum Standard, 30 Sekunden lang holt **Wiederherstellen** den Wert zurück. **Auf
-Standard zurücksetzen** stellt eine ganze Kategorie auf die Werte von Whereabouts
-(ausgegraut, wenn es nichts zurückzusetzen gibt; danach 30 Sekunden **Eigene Werte
-wiederherstellen**).
+**Eigene Werte und der Standard:** Ein blauer Punkt markiert eine Einstellung mit
+eigenem Wert (darüberfahren zeigt den Standard); der Pfeil daneben geht zum Standard
+zurück, 30 Sekunden lang holt **Wiederherstellen** den Wert zurück. **Auf Standard
+zurücksetzen** setzt eine ganze Kategorie auf die eingebauten Werte. Schalter und
+Auswahlen speichern sofort, Text- und Zahlenfelder mit **Speichern** oder Enter.
+Nicht gespeicherte Werte werden beim Zurückkommen wieder angeboten.
 
-**Weitere Benutzer:** Alles zu anderen Benutzern erscheint erst, wenn es mindestens
-einen Benutzer ohne Adminrechte gibt. Dann zeigt die Kategorie **Benutzer** eine
-Tabelle mit den Regeln und Einstellungen für alle Benutzer (dem Standard) und jedem
-Benutzer: Rechte, was gerade gilt (Standard, eigene Einstellungen, synchronisiert,
-festgelegte Einstellungen), ob er die Ansicht Einstellungen sieht und ob er **mit
-den Einstellungen des Administrators synchronisiert** ist. **Bearbeiten** schaltet
-die Seite auf die Einstellungen dieses Benutzers (oder den Standard), bis
-**Fertig**. **Für alle Benutzer festlegen** macht deine Werte einer Kategorie zum
-Standard. Eine Kategorie lässt sich für alle Benutzer (mit Ausnahmen) oder
-ausgewählte festlegen, einzelne Einstellungen für einen Benutzer. Festgelegtes
-sieht der Benutzer ausgegraut. Kommt ein neuer Benutzer hinzu, fragt die Seite den
-nächsten Administrator, der sie öffnet, womit er startet (wie meine Einstellungen
-einmalig, wie meine Einstellungen synchron, Werkseinstellungen oder später – bis
-dahin wie der Administrator) und welche Rechte er bekommt.
+**Weitere Benutzer:** Alles zu weiteren Benutzern erscheint erst, wenn es mindestens
+einen Benutzer gibt, der kein Administrator ist. Die Kategorie **Benutzer** zeigt die
+Regeln für alle Benutzer (den Standard) und jeden Benutzer: Rechte, was gilt
+(Standard, eigene Einstellungen, mit dem Administrator synchronisiert, festgelegte
+Einstellungen) und ob er die Einstellungsansicht sieht. **Bearbeiten** schaltet die
+Seite bis **Fertig** auf die Einstellungen dieses Benutzers; **Für alle Benutzer festlegen** macht deine Werte einer Kategorie zum Standard. Erscheint ein neuer
+Benutzer, wird der nächste Administrator gefragt, mit welchen Einstellungen und
+Rechten er startet.
 
-**Immer ein Weg zurück zu den Einstellungen:** Das Dashboard lässt sich in der
-Seitenleiste ausblenden, Administratoren können auch die Ansicht **Einstellungen**
-ausblenden. Die Einstellungen bleiben erreichbar unter `/whereabouts/settings`,
-über **Einstellungen → Geräte & Dienste → Whereabouts → Konfigurieren →
-Einstellungen öffnen** und – für Administratoren, solange Dashboard oder
-Einstellungsansicht ausgeblendet sind – mit einem Zahnrad über den Zoomknöpfen in
-beiden Karten (auch in Karten auf anderen Dashboards).
+**Immer ein Weg zurück zu den Einstellungen:** Dashboard und Einstellungsansicht
+lassen sich ausblenden. Die Einstellungen bleiben erreichbar unter
+`/whereabouts/settings`, über **Einstellungen → Geräte & Dienste → Whereabouts →
+Konfigurieren → Einstellungen öffnen** und – für Administratoren, solange sie
+ausgeblendet sind – mit einem Zahnrad über den Zoom-Knöpfen in beiden Karten.
 
-Schalter und Auswahlen speichern sofort, Text- und Zahlenfelder nur mit
-**Speichern** oder der Eingabetaste. Wer die Seite mit ungespeicherten Feldern
-verlässt, wird gefragt; nicht gespeicherte Werte werden beim nächsten Mal wieder
-angeboten. Alle Kategorien lassen sich auf- und zuklappen.
+**Hinweis zu „live sehen“:** Das begrenzt, was Whereabouts zeigt. Jeder angemeldete
+Benutzer kann die Positionen der Personen grundsätzlich auch anderswo in Home
+Assistant sehen; den **Verlauf** bekommen aber nur Benutzer, die ihn sehen dürfen.
 
-**Hinweis zu „live sehen“:** Das begrenzt, was Whereabouts anzeigt. Jeder
-angemeldete Benutzer kann die Positionen der Personen grundsätzlich auch anderswo
-in Home Assistant sehen; den **Verlauf** gibt Whereabouts dagegen nur an
-Berechtigte heraus.
-
-Alle Einstellungen liegen in `.storage/whereabouts.settings` und sind – wie der
-Verlauf – Teil jedes Home-Assistant-Backups.
-
-Die Optionen unter **Einstellungen → Geräte & Dienste → Whereabouts →
-Konfigurieren** funktionieren weiter: Einstellungen öffnen, Dashboard (in der
-Seitenleiste ausblenden, Name, Symbol), Aufzeichnung, Adressen und Import.
-
-**WLAN-Tracker (optional):** Eine Person in Home Assistant kann mehrere Tracker
-haben, z. B. die Companion App (GPS) und einen Router- oder ARP-Scan-Tracker fürs
-Heimnetz. Sie werden unter **Einstellungen → Personen** der Person zugeordnet;
-Home Assistant führt sie dann zusammen (zu Hause meldet der feste Tracker
-schneller, unterwegs zählt GPS). Whereabouts nutzt genau diesen Personenstatus,
-eine eigene Einstellung ist nicht nötig. Auf diese Weise nur das **eigene
-Heimnetz** überwachen und nur Geräte eintragen, auf denen auch die Companion App
-läuft – sonst gilt eine Person als „zu Hause“, nur weil ihr Handy dort liegt.
+**WLAN-Tracker (optional):** Eine Person kann mehrere Tracker haben, z. B. die
+Companion App (GPS) und einen Router-Tracker. Füge sie der Person unter
+**Einstellungen → Personen** hinzu; Whereabouts nutzt den zusammengefassten Zustand
+der Person. Nur Geräte hinzufügen, auf denen auch die Companion App läuft – sonst
+macht ein zu Hause liegendes Handy die Person „zuhause“.
 
 ### Die Karten
 
 Hinzufügen wie jede andere Karte: **Dashboard bearbeiten → + Karte hinzufügen →
-„Wo ist…?“** oder **„Standortverlauf“**. Eine Karte nutzt die Einstellungen
-des Betrachters von der Einstellungsseite; was man im Editor der Karte einstellt,
-gilt nur für diese Karte und hat Vorrang. Für eine Karte, die die ganze Seite
-füllt, eine Ansicht vom Typ **Panel** verwenden.
+„Wo ist…?“** oder **„Standortverlauf“**. Eine Karte nutzt die Einstellungen des
+Betrachters von der Einstellungsseite; was du im Editor der Karte einstellst, gilt
+nur für diese Karte und hat Vorrang. Für eine Karte über die ganze Seite eine
+Ansicht vom Typ **Panel** verwenden.
 
 | Einstellung | „Wo ist…?“ | „Standortverlauf“ |
 |---|---|---|
 | Titel | optional | optional |
-| Personen | wie auf der Einstellungsseite erlaubt und gewählt (oder weniger); ein Häkchen pro Person blendet sie bis zum Neuladen auf der Karte aus | ebenso, nur Personen mit Verlauf, den man sehen darf; die Personenknöpfe blenden Personen aus und ein |
-| Pro Person (nur diese Karte) | Anzeigename, Farbe, Bild, Adress-Sensor | Anzeigename, Farbe, Bild |
-| Karte | hell/dunkel/wie Home Assistant, Esri / OpenStreetMap / CARTO (eigener Schlüssel), Koordinaten öffnen in Google Maps (Standard), Apple Karten, OpenStreetMap, Waze oder HERE; auf Handy und Tablet mit App-Auswahl | hell/dunkel/wie Home Assistant, Esri / OpenStreetMap / CARTO |
-| Zonen | an/aus, Farbe von Zuhause und der übrigen Zonen, Namen ab Zoom | ebenso |
-| Anzeige | Infoleiste mit „Alle einblenden“, Statusleiste, GPS-Genauigkeit, beim Start folgen, automatisch aktualisieren und Intervall | Start mit Route, Heatmap oder Tabelle, Startzeitraum, Legende (mit Schalter „Zonen zeigen“, der dieselbe Einstellung wie die Einstellungsseite ändert), „Daten exportieren“ (auch als Kartenbild), Punkte langer Routen ausblenden (ein Hinweis auf der Karte nennt die Zahl), automatisch aktualisieren und Intervall; ein Tag oder ein beliebiger Zeitraum mit gruppierten Vorschlägen (Vorschläge ohne Daten entfallen), Route oder Heatmap |
-| Höhe | automatisch (ganze Höhe in einer Panel-Ansicht), ganze Bildschirmhöhe oder fest | ebenso |
+| Personen | wie auf der Einstellungsseite erlaubt und gewählt (oder weniger); ein Haken je Person blendet sie bis zum Neuladen aus | ebenso, nur Personen mit einem Verlauf, den du sehen darfst; die Personenknöpfe blenden Personen aus und ein |
+| Je Person (nur diese Karte) | Anzeigename, Farbe, Bild, Adresssensor | Anzeigename, Farbe, Bild |
+| Karte | hell/dunkel/wie Home Assistant, Esri / OpenStreetMap / CARTO, Koordinaten öffnen in Google Maps (Standard), Apple Karten, OpenStreetMap, Waze oder HERE | hell/dunkel/wie Home Assistant, Esri / OpenStreetMap / CARTO |
+| Zonen | an/aus, Farbe von Zuhause und der übrigen Zonen, Namen ab Zoomstufe | ebenso; eigene Orte werden mit ihnen gezeichnet (gestrichelt) |
+| Anzeige | Infoleiste, Statusleiste, GPS-Genauigkeit, beim Start folgen, automatische Aktualisierung | Start mit Route, Heatmap oder Tabelle, Startzeitraum, Legende, Knöpfe „Export“ und „Auswertung“, Punkte langer Routen ausblenden, automatische Aktualisierung |
+| Höhe | automatisch (volle Höhe in einer Panel-Ansicht), Vollbild oder fest | ebenso |
 
-Ohne eigene Farbe bekommt eine Person in beiden Karten automatisch dieselbe
-Farbe. In YAML sieht das so aus:
+**Zeitraum wählen** (Verlaufskarte und Auswertung): links Vorschläge (heute,
+letzte 7 Tage, dieser Monat, letztes Jahr, seit Beginn …), rechts ein Kalender – ein
+Tipp wählt einen Tag, zwei Tipps einen Zeitraum. Die Daten lassen sich auch in den
+Feldern **Von** und **Bis** eingeben (z. B. 29.11.2026, 1.3.25 oder 2026-11-29).
+Ein Tipp auf den Monat oben zeigt die Monate des Jahres, dort ein Tipp auf das Jahr
+zwölf Jahre – so springst du direkt zu einem anderen Monat oder Jahr. Tage, Monate
+und Jahre ohne Daten sind ausgegraut.
+
+**Heatmap:** wo sich eine Person aufgehalten hat; kurze Aufenthalte zählen wenig,
+ab 2 Stunden voll. In der Legende: „Nach Besuchen statt nach Dauer“ und
+„Farben nach Gesamtzeit pro Ort abstufen“.
+
+**Strecke:** Die Statusleiste zeigt „ca. … km“ je Person, die Tabelle eine Zeile pro
+Tag mit der Strecke des Tages – als Luftlinie zwischen aufeinanderfolgenden
+Aufenthalten; Sprünge unter 50 m sind GPS-Zittern und zählen nicht. Auf der Straße
+ist es weiter.
+
+In YAML sieht die Live-Karte so aus (die Verlaufskarte nimmt dieselben Schlüssel, wo sie passen):
 
 ```yaml
 type: custom:whereabouts-live-card
 persons: [person.alex, person.sam]
 person_settings:
   person.alex: { color: "#378ADD" }
-  person.sam: { name: Sam, color: "#D6409F", picture: /local/bilder/sam.jpg }
+  person.sam: { name: Sam, color: "#D6409F", picture: /local/pictures/sam.jpg }
 tiles: esri          # esri | osm | carto (Schlüssel auf der Einstellungsseite)
 carto_light: voyager # CARTO: voyager | positron | dark_matter (jeweils auch *_nolabels)
 carto_dark: dark_matter
@@ -476,110 +517,145 @@ zone_color_home: "#2E7D32"
 zone_color: "#EF6C00"
 ```
 
+### Orts-Auswertung
+
+**Auswertung** in der Statusleiste der Verlaufskarte: einen Kreis auf der Karte
+wählen (Tippen setzt den Mittelpunkt, Mittelpunkt oder Rand ziehen) oder einen
+**eigenen Ort**, einen Zeitraum (ohne Obergrenze; bei vielen Tagesdateien weist ein
+Hinweis darauf hin, dass es einige Minuten dauern kann), die Personen und die
+Mindestdauer. Die Tabelle zeigt Besuche, Tage mit Besuch, Gesamtdauer und den
+längsten Besuch je Tag, Monat oder Jahr mit einer Summe je Person, darunter jeden
+einzelnen Besuch. Aufenthalte mit weniger als 15 Minuten Abstand zählen als ein
+Besuch (auch über Mitternacht); Besuche unter der Mindestdauer (Standard 10 Minuten)
+gelten als Durchfahrt und zählen nur mit **Durchfahrten zählen**.
+
+Die Berechnung läuft Monat für Monat auf dem Server und lässt sich abbrechen; das
+Ergebnis bleibt 30 Minuten. **Excel** (.xlsx, Blätter „Übersicht“ und „Besuche“) und
+**PDF** (A4, Auswahl im Kopf) lassen sich herunterladen und – wo das Gerät es kann –
+teilen; in den Home-Assistant-Apps über einen signierten Link („Herunterladen“, auf
+iOS „Öffnen“). Die Dateien bleiben 24 Stunden. Jeder darf die Personen auswerten,
+deren Verlauf er sehen darf.
+
+### Eigene Orte
+
+**Einstellungen → Orte** (Administratoren): Name, Mittelpunkt mit Radius auf der
+Karte gewählt, **gültig von / bis** (leer = offen – z. B. die alte Schule oder ein
+früheres Zuhause) und optional Personen (keine = alle).
+
+- Ein Aufenthalt unterwegs (in keiner Zone) in einem Ort, der an diesem Tag gilt,
+  zeigt den Namen des Orts statt der Adresse – in der Verlaufskarte (Karte, Tabelle,
+  Popup) und in „Wo ist…?“. **Zonen gehen immer vor.** In zwei Orten gewinnt der
+  nähere (gemessen an seinem Radius).
+- Die Verlaufskarte zeichnet die im Zeitraum gültigen Orte als gestrichelte Kreise
+  (mit dem Schalter „Zonen zeigen“).
+- Die Auswertung kann einen Ort als Kreis nehmen; der Zeitraum wird auf seine
+  Gültigkeit begrenzt, Excel und PDF nennen den Ort.
+- In die Tagesdateien wird nichts geschrieben – Orte lassen sich nachträglich ändern.
+- Benutzer sehen die Orte ohne Personen und die der Personen, deren Verlauf sie sehen dürfen.
+
+### Sensoren
+
+Standardmäßig an (**Einstellungen → Sensoren**). Je aufgezeichneter Person ein
+Gerät **Whereabouts <Name>** mit:
+
+| Sensor | Wert |
+|---|---|
+| Aufenthalt seit | Beginn des aktuellen Aufenthalts (auch über Mitternacht) |
+| Strecke heute / Strecke diesen Monat | km als Luftlinie, wie in der Verlaufskarte |
+| Zeit in <Zone> heute | Minuten in jeder Zone (auch Zuhause); eine neue Zone bekommt ihren Sensor, eine gelöschte verliert ihn |
+| Zeit unterwegs heute | Minuten außerhalb aller Zonen |
+| Orte heute | verschiedene Orte mit mindestens 10 Minuten (Zone, eigener Ort oder Adresse) |
+| Letzte Adresse | die letzte Adresse unterwegs (Attribut `time`) – **zunächst deaktiviert** |
+
+Ein Gerät **Whereabouts** trägt die Diagnose-Sensoren **Größe des Verlaufs** (MB) und
+**Fehlende Adressen** – z. B. für eine Benachrichtigung, wenn Adressen fehlen.
+
+Die Werte kommen aus den Tagesdateien und überstehen einen Neustart; sie folgen
+jedem gespeicherten Punkt, Änderungen der Daten, alle 5 Minuten und um Mitternacht.
+**Datenschutz:** Sensoren sieht jeder Benutzer von Home Assistant, unabhängig von den
+Rechten in Whereabouts, und der Recorder speichert ihre Werte – deshalb ist „Letzte
+Adresse“ deaktiviert, bis du sie unter **Einstellungen → Geräte & Dienste →
+Entitäten** einschaltest. Ausgeschaltet werden alle Sensoren und Geräte von
+Whereabouts entfernt; eine Person, die nicht mehr aufgezeichnet wird, verliert ihre.
+
+### Import und Export
+
+**Export** (Verlaufskarte oder Einstellungen, jeder für die Personen, die er sehen
+darf): ein Tag oder ein Zeitraum, Personen, CSV oder GPX, eine Datei oder eine ZIP
+mit einer Datei je Tag und/oder Person; in der Verlaufskarte auch ein Bild der Karte
+(JPG) und die ausgewählten Einträge der Tabelle. Lange Zeiträume (mehr als etwa drei
+Monate, Administratoren) laufen als Hintergrundauftrag Monat für Monat in eine
+ZIP-Datei (eine Datei je Person und Jahr), danach **Herunterladen** (die Datei bleibt
+24 Stunden). Direkt:
+`/api/whereabouts/export?persons=person.x&from=2026-01-01&to=2026-01-31&format=csv`
+(optional `split_day=1`, `split_person=1`).
+
+**Import** (Administratoren, **Einstellungen → Import und Export**):
+
+- **Aus einer Datei:** das Whereabouts-CSV-Format, GPX (Tracks, Routen, Wegpunkte)
+  und die Tagesdateien der ursprünglichen Skript-Version (einzelne Datei oder ZIP).
+  Das Format steht in [FORMAT.md](FORMAT.md#deutsch). Ein Prompt für einen
+  KI-Assistenten wandelt Daten anderer Apps um (auch Exporte der Google-Maps-Zeitachse
+  und große Dateien).
+- **Aus dem Verlauf von Home Assistant (Recorder):** eine Person und ein Tag pro
+  Schritt, es werden nur Lücken gefüllt. Home Assistant behält seinen Verlauf
+  standardmäßig 10 Tage.
+
+Standardmäßig werden vorhandene Tage zusammengeführt: Nur Einträge, die in eine Lücke
+fallen, kommen hinzu; du kannst auch Tage mit Daten überspringen oder ganze Tage
+ersetzen. Jeder Punkt bekommt die Zone, in der er liegt, und die Aufzeichnungsregeln
+gelten. Eine Vorschau zeigt je Tag, was passieren würde, und du hakst die Tage zum
+Importieren an. Fehlende Adressen lassen sich danach nachladen.
+
+**Datenpflege** (Administratoren): **Daten an die Aufzeichnungsregeln anpassen**,
+**Zonen in den Daten neu berechnen** (nachdem Zonen hinzugefügt, geändert,
+umbenannt oder entfernt wurden; die Einstellungsseite fragt einmal), **Zeitzonen
+ergänzen** (für Daten aus der Zeit vor 0.7), **Tagesrand ergänzen** und
+**Fehlende Adressen nachladen** (OpenStreetMap, eine Anfrage pro Sekunde,
+Pausieren/Fortsetzen/Abbrechen). Die langen Aktionen laufen als ein
+Hintergrundauftrag mit Fortschritt: **Abbrechen** hält nach dem aktuellen Tag an,
+ein Neustart von Home Assistant verliert ihn nicht, und es läuft immer nur ein
+Auftrag gleichzeitig.
+
+**Protokoll und Papierkorb:** Bevor Datenpflege, Import, das Löschen von Einträgen
+oder das automatische Löschen alter Tage einen Tag ändern, kommt die alte Datei in den
+Papierkorb (`<config>/whereabouts/trash/`, Protokoll `journal.json`), standardmäßig
+für 30 Tage – jede Änderung lässt sich aus dem Protokoll wiederherstellen.
+
 ### Datenschutz und Sicherheit
 
 - Der Verlauf liegt nur in `<config>/whereabouts/history/` – außerhalb von `www/`,
-  also **nicht** über `/local/` oder eine andere Web-Adresse erreichbar.
-- Bevor die Datenpflege, ein Import oder das Löschen von Einträgen Tage ändert, bleiben
-  die alten Dateien standardmäßig 30 Tage in `<config>/whereabouts/trash/` (Protokoll:
-  `journal.json`), damit sich die Änderung wiederherstellen lässt. Gelöschte Einträge
-  verschwinden deshalb erst ganz, wenn der Papierkorb geleert wird (Einstellung
-  „Papierkorb leeren nach … Tagen“).
-- Die Karten lesen den Verlauf nur über die angemeldete Home-Assistant-Verbindung;
-  jede Anfrage wird gegen den angemeldeten Benutzer geprüft.
-- Adressen kommen zuerst aus der Companion App. Nur wenn sie keine passende hat,
-  werden die Koordinaten dieses Ortes an `nominatim.openstreetmap.org` geschickt (höchstens eine Anfrage
-  pro 1,5 s, Ergebnisse lokal zwischengespeichert), wie es die
-  [Nutzungsregeln](https://operations.osmfoundation.org/policies/nominatim/) verlangen.
-- Die Live-Karte zeigt nur, was jeder Home-Assistant-Benutzer ohnehin sehen kann.
+  also **nicht** über `/local/` oder eine andere Webadresse erreichbar.
+- Die Karten lesen den Verlauf nur über die angemeldete Verbindung von Home
+  Assistant; jede Anfrage wird gegen den angemeldeten Benutzer und seine Rechte geprüft.
+- Gelöschte Einträge verschwinden ganz, sobald der Papierkorb geleert ist
+  (standardmäßig nach 30 Tagen).
+- Sensoren sieht jeder Benutzer von Home Assistant, und der Recorder speichert sie
+  (siehe [Sensoren](#sensoren)); „Letzte Adresse“ ist deshalb zunächst deaktiviert.
+- Downloads (Exporte, Auswertungen) sind nur über einen signierten Link erreichbar,
+  der abläuft; die Dateien werden nach 24 Stunden gelöscht.
+- Der Diagnose-Download enthält keine Positionen, Adressen, Namen oder Schlüssel.
 
 ### Verbindungen nach außen
 
 | Was | Von wo | Sendet |
 |---|---|---|
-| Aufzeichnung, Verlauf, Import, Export | Home Assistant | nichts – läuft komplett lokal |
-| Adressen aus der Companion App (Geokodierter Standort) | Home Assistant | nichts – die App hat sie schon geschickt |
-| Adressen von OpenStreetMap (Standard: nur wenn die Companion App keine hat; abschaltbar) | Home Assistant → `nominatim.openstreetmap.org` | Koordinaten von Orten unterwegs – auch, wenn ein Administrator „Adressen nachholen“ startet |
-| Kartenkacheln | **dein Browser / die App** → Esri, OpenStreetMap oder CARTO (je nach Karte) | den sichtbaren Kartenausschnitt (wie jede Online-Karte) |
-| Zeitzone eines Orts (tzfpy) | Home Assistant | nichts – offline, Daten kommen mit der Integration |
-| Kartenbibliothek (Leaflet) | Home Assistant selbst | nichts – eingebaut, kein CDN |
+| Aufzeichnung, Verlauf, Auswertung, Sensoren, Import, Export | Home Assistant | nichts – läuft komplett lokal |
+| Adressen aus der Companion App (geokodierter Standort) | Home Assistant | nichts – die App hat sie schon geschickt |
+| Adressen von OpenStreetMap (Standard: nur wenn die Companion App keine hat; abschaltbar) | Home Assistant → `nominatim.openstreetmap.org` | Koordinaten von Orten unterwegs (höchstens eine Anfrage pro 1,5 s, Ergebnisse zwischengespeichert, wie es die [Nutzungsrichtlinie](https://operations.osmfoundation.org/policies/nominatim/) verlangt) |
+| Kartenkacheln | **dein Browser / deine App** → Esri, OpenStreetMap oder CARTO | den sichtbaren Kartenausschnitt (wie jede Online-Karte) |
+| Kartenbibliothek (Leaflet), PDF und Excel | Home Assistant selbst | nichts – mitgeliefert, kein CDN |
+| Zeitzone eines Orts (tzfpy) | Home Assistant | nichts – offline |
 
-Ohne Internet laufen Aufzeichnung und Verlauf weiter; nur der Kartenhintergrund
-bleibt leer.
-
-### Import und Export
-
-Import: **Einstellungen → Import und Export** auf der Seite in der Seitenleiste
-(oder **Konfigurieren → Verlauf importieren**). Unterstützt werden das
-Whereabouts-CSV-Format, GPX (Tracks, Routen, Wegpunkte) und die Tagesdateien
-der ursprünglichen Skript-Version (einzeln oder als ZIP). Vorhandene Tage werden
-standardmäßig abgeglichen: Nur Einträge, die in eine Lücke fallen (eine Zeit ohne
-gespeicherten Aufenthalt), kommen dazu. Du kannst auch Tage mit Daten überspringen (nur neue Tage werden
-übernommen) oder ganze Tage ersetzen. Jeder Punkt bekommt die Zone aus Home
-Assistant, in der er liegt (außer die Datei nennt schon eine), und die
-Aufzeichnungsregeln gelten für jedes Format: Punkte am selben Ort (im Umkreis
-„gleicher Ort“) werden ein Aufenthalt, und Punkte unterwegs, die zeitlich enger
-liegen als der Speicherabstand, werden ausgedünnt (ein Zonenwechsel bleibt immer
-erhalten). Eine Vorschau zeigt pro Tag, was passieren würde – auch, wie viele
-Punkte aus der Datei zu wie vielen Aufenthalten werden und wie viele wegfallen –,
-und du hakst die Tage an. Tage außerhalb der Aufbewahrungszeit sind markiert und
-nicht angehakt; ist die Aufzeichnung für die Person aus, erscheint ein Hinweis
-(importieren geht trotzdem). Was zusammengefasst oder ausgedünnt wird, ist
-endgültig weg, und die Datei selbst wird nicht gespeichert – heb die
-Ausgangsdatei also auf. Haben Aufenthalte unterwegs danach keine Adresse, holt
-**Adressen nachholen** sie. Das Format steht in [FORMAT.md](FORMAT.md#deutsch).
-Der Text für einen KI-Assistenten („Daten aus einer anderen App umwandeln
-lassen“) kann auch Exporte der Google Maps Timeline (`Timeline.json` vom Handy,
-ältere Takeout-Exporte „Semantic Location History“ und `Records.json`) und
-große Dateien (über ein kurzes Skript) umwandeln.
-
-**Datenpflege** (Administratoren, eigene Kategorie in den Einstellungen):
-
-- **Daten an Aufzeichnungsregeln anpassen** wendet die heutigen Regeln auf
-  gespeicherte Tage an. Du wählst Personen und Zeitraum; eine Vorschau nennt, wie
-  viele Einträge zusammengefasst oder ausgedünnt werden. Das lässt sich nicht
-  rückgängig machen.
-- **Adressen nachholen** sucht für Aufenthalte unterwegs (`not_home`) ohne
-  Adresse die Adresse bei OpenStreetMap Nominatim – im Hintergrund mit genau
-  einer Anfrage pro Sekunde; nah beieinander liegende Orte (im Umkreis „gleicher
-  Ort“) werden nur einmal abgefragt. Der Fortschritt wird angezeigt, du kannst
-  pausieren, fortsetzen oder abbrechen, und nach einem Neustart von Home
-  Assistant geht es weiter.
-- **Zonen in den Daten neu berechnen** – siehe unten (auch unter **Zonen**).
-- **Zeitzonen ergänzen**: Seit 0.7 wird jede Uhrzeit mit ihrer Abweichung von UTC
-  gespeichert – so bleibt die Stunde von 2 bis 3 Uhr, die es bei der
-  Zeitumstellung im Herbst zweimal gibt, eindeutig –, und Orte außerhalb der
-  Zeitzone von Home Assistant behalten ihre Zeitzone (offline aus den
-  Koordinaten bestimmt). Das ergänzt beides bei älteren Daten; springt die
-  Uhrzeit in den Daten zurück, gilt Winterzeit, sonst wird Sommerzeit
-  angenommen. Beim Import wird beides gleich eingetragen.
-
-**Zonen in den Daten neu berechnen** (Administratoren, **Einstellungen → Zonen →
-Zonen auswählen und einfärben**): Jeder gespeicherte Eintrag bekommt die Zone, in
-der er mit den heutigen Zonen liegt (die kleinste Zone gewinnt; ein Eintrag bis
-100 m außerhalb seiner bisherigen Zone behält sie, weil GPS ungenau ist). Bei
-einer umbenannten Zone bekommen die Einträge den neuen Namen; bei einer
-gelöschten Zone werden sie zu unterwegs (`not_home`) und können dann eine Adresse
-bekommen. Du wählst die Zonen (einzelne oder alle, dazu „Unterwegs“ und „Nicht
-mehr vorhandene Zonen“), Personen und Zeitraum, mit Vorschau. Wurden in Home
-Assistant Zonen angelegt, geändert, umbenannt oder entfernt, fragt die
-Einstellungsseite Administratoren beim Öffnen einmal: **Neu berechnen**,
-**Später** (fragt beim nächsten Mal wieder) oder **Nicht mehr fragen** (für diese
-Änderungen; die Schaltfläche bleibt).
-
-Export: **Daten exportieren** in der Verlaufskarte oder auf der Einstellungsseite –
-ein Tag oder ein Zeitraum, eine oder mehrere Personen, CSV oder GPX, eine Datei
-oder ein ZIP mit einer Datei pro Tag und/oder Person; in der Verlaufskarte auch
-ein Bild der Karte (JPG) und die ausgewählten Einträge der Tabelle. Direkt:
-`/api/whereabouts/export?persons=person.x,person.y&from=2026-01-01&to=2026-01-31&format=csv`
-(optional `split_day=1`, `split_person=1`).
+Ohne Internet laufen Aufzeichnung, Verlauf und Sensoren weiter; nur der
+Kartenhintergrund bleibt leer.
 
 ### Deinstallieren
 
-Integration unter **Geräte & Dienste** entfernen, danach im **Marketplace**. Der
-aufgezeichnete Verlauf bleibt **bewusst erhalten** in `<config>/whereabouts/` –
-lösche den Ordner, wenn du ihn nicht mehr brauchst. Fügst du die Integration
-wieder hinzu, ist der Verlauf wieder da.
+Die Integration unter **Geräte & Dienste** entfernen, danach im **Marketplace**. Der
+aufgezeichnete Verlauf bleibt **absichtlich** in `<config>/whereabouts/` – lösche den
+Ordner, wenn du ihn nicht mehr brauchst. Fügst du die Integration wieder hinzu, ist
+der Verlauf wieder da. Einstellungen und eigene Orte liegen in `.storage/whereabouts.*`.
 
 ### Sprachen
 

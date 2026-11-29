@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.1
 
 - Changed: evaluation of a place: the period is no longer limited to ten years. When the chosen persons have many daily files in the period (from 730), a note says that the evaluation may take a few minutes; it can still be started and cancelled at any time.
 - Improved: date picker (history card and evaluation): the dates can be typed in the fields "From" and "To" (e.g. 29.11.2026, 1.3.25 or 2026-11-29; Enter or leaving the field takes them over, a wrong date is marked). A tap on the month in the header shows the months of the year, a tap on the year there shows twelve years – so you jump to another month or year directly.

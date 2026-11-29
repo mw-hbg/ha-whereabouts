@@ -541,7 +541,7 @@ export function defineHistoryCard(S, D) {
             .personWahl { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
             .controls .personWahl .person { display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px 4px 4px; border-radius: 20px;
                                             border: 2px solid var(--farbe); background: var(--card-background-color); color: var(--primary-text-color); }
-            .controls .personWahl .person .bild { width: 28px; height: 28px; border-radius: 50%; background: var(--farbe) center/cover no-repeat;
+            .controls .personWahl .person .bild { width: 28px; height: 28px; border-radius: 28%; background: var(--farbe) center/cover no-repeat;
                                                   color: #fff; font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
             .controls .personWahl .person .auge { display: inline-flex; }
             .controls .personWahl .person svg { width: 18px; height: 18px; fill: var(--farbe); }

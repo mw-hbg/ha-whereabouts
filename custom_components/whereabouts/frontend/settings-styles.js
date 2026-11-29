@@ -77,7 +77,7 @@ export const CSS = `
   .wa-set .person { display: grid; grid-template-columns: auto 44px minmax(0, 1fr) auto; gap: 8px 12px; align-items: center;
                     padding: 12px 16px; border-top: 1px solid var(--divider-color); }
   .wa-set .person.aus { opacity: .55; }
-  .wa-set .person .bild { width: 44px; height: 44px; border-radius: 50%; border: 3px solid var(--farbe); box-sizing: border-box;
+  .wa-set .person .bild { width: 44px; height: 44px; border-radius: 28%; border: 3px solid var(--farbe); box-sizing: border-box;
                           background: var(--farbe) center/cover no-repeat; color: #fff; font-weight: 700; font-size: 18px;
                           display: flex; align-items: center; justify-content: center; }
   .wa-set .person .felder { display: grid; grid-template-columns: minmax(120px, 1fr) 120px minmax(160px, 1.4fr); gap: 8px; min-width: 0; }
@@ -331,7 +331,7 @@ export const CSS = `
                                     border-radius: 10px; color: var(--secondary-text-color); font-size: 13px; cursor: pointer; min-width: 0; }
   .wa-set .bildwahl .ablage-klein.drueber { border-color: var(--primary-color); color: var(--primary-color); }
   .wa-set .bildwahl .ablage-klein ha-icon { --mdc-icon-size: 20px; flex: 0 0 auto; }
-  .wa-set .bildwahl .vorschau { width: 40px; height: 40px; border-radius: 50%; background: center/cover no-repeat var(--secondary-background-color); flex: 0 0 auto; }
+  .wa-set .bildwahl .vorschau { width: 40px; height: 40px; border-radius: 28%; background: center/cover no-repeat var(--secondary-background-color); flex: 0 0 auto; }
   .wa-set .bildwahl a, .wa-set .bildwahl .verweis-knopf { font-size: 13px; color: var(--primary-color); cursor: pointer; background: none; border: none; padding: 4px; font-family: inherit; }
   .wa-set .zuschnitt { position: relative; width: 280px; height: 280px; max-width: 100%; margin: 0 auto; border-radius: 12px; overflow: hidden;
                        background: #222; touch-action: none; cursor: grab; user-select: none; }

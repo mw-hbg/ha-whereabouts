@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Changed: pictures of the persons (and their initials) are rounded squares like in current Home Assistant – in "Where is…?" (list, info window, map pins), in the history card and in the settings.
+
+---
+
+- Geändert: Bilder der Personen (und ihre Initialen) sind abgerundete Quadrate wie im aktuellen Home Assistant – in „Wo ist…?“ (Liste, Infofenster, Kartenmarker), in der Verlaufskarte und in den Einstellungen.
+
 ## 0.8.1
 
 - Changed: evaluation of a place: the period is no longer limited to ten years. When the chosen persons have many daily files in the period (from 730), a note says that the evaluation may take a few minutes; it can still be started and cancelled at any time.

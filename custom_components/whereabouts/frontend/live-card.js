@@ -253,7 +253,7 @@ export function defineLiveCard(S) {
           .alle-ein[hidden] { display: none; }
           .alle-ein svg { width: 18px; height: 18px; fill: currentColor; }
           .person:focus-visible { outline: 2px solid var(--farbe); outline-offset: 2px; }
-          .bild { flex: 0 0 auto; width: 48px; height: 48px; border-radius: 50%; border: 3px solid var(--farbe);
+          .bild { flex: 0 0 auto; width: 48px; height: 48px; border-radius: 28%; border: 3px solid var(--farbe);
                   background: var(--farbe) center/cover no-repeat; color: #fff; font-weight: 700; font-size: 20px;
                   display: flex; align-items: center; justify-content: center; box-sizing: border-box; }
           .text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
@@ -265,11 +265,11 @@ export function defineLiveCard(S) {
           .ortung { color: var(--wa-leise); }
           .wa-marker { background: none; border: none; }
           .wa-marker .pin { position: relative; display: inline-flex; flex-wrap: wrap; gap: 3px; padding: 3px; box-sizing: border-box;
-                            border-radius: 999px; background: var(--rand); box-shadow: 0 2px 7px rgba(0,0,0,.4); cursor: pointer;
+                            border-radius: ${Math.round(AVATAR * 0.28) + 3}px; background: var(--rand); box-shadow: 0 2px 7px rgba(0,0,0,.4); cursor: pointer;
                             transition: transform .15s; }
           .wa-marker .pin:hover { transform: translateY(-2px); }
-          .wa-marker .pin.raster { border-radius: 24px; width: ${2 * AVATAR + 9}px; }
-          .wa-marker .rund { width: ${AVATAR}px; height: ${AVATAR}px; border-radius: 50%; box-sizing: border-box;
+          .wa-marker .pin.raster { border-radius: ${Math.round(AVATAR * 0.28) + 3}px; width: ${2 * AVATAR + 9}px; }
+          .wa-marker .rund { width: ${AVATAR}px; height: ${AVATAR}px; border-radius: 28%; box-sizing: border-box;
                              border: 2px solid rgba(255,255,255,.9); background: var(--farbe) center/cover no-repeat;
                              color: #fff; font-weight: 700; font-size: 17px;
                              display: flex; align-items: center; justify-content: center; }

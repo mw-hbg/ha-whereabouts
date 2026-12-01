@@ -69,7 +69,7 @@ jobs:
 
       - name: Upload screenshots
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ui-shots
           path: shots/
@@ -78,7 +78,7 @@ jobs:
 
       - name: Upload differences
         if: always() && steps.compare.outputs.changed == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ui-diff
           path: diff/

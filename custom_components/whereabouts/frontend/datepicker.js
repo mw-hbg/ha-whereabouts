@@ -204,21 +204,27 @@ const PRESET_GROUPS = [
 ];
 export const PRESETS = PRESET_GROUPS.flat();
 
-// "18. Nov." / "12.–18. Nov." / "28. Okt. – 3. Nov." (year only when not this year)
+// "Mo., 18. Nov." / "Mo., 12. – Mi., 18. Nov." / "Mo., 28. Okt. – Mi., 3. Nov." (weekday always, year only when not this year)
 export function rangeText(lang, from, to, short = false) {
   const year = String(new Date().getFullYear());
   if (short) {
-    // Narrow screens: "18.11." / "11.11.–18.11." (with the year only if it is not this year)
-    const numeric = (s) => parseDate(s).toLocaleDateString(lang, { day: 'numeric', month: 'numeric', ...(s.slice(0, 4) !== year ? { year: '2-digit' } : {}) });
-    return from === to ? numeric(from) : `${numeric(from)}–${numeric(to)}`;
+    // Narrow screens: "Mo., 18.11." for one day, "11.11.–18.11." for a period (no weekdays, to save space);
+    // the year is added only if it is not this year
+    const numeric = (s, weekday) => parseDate(s).toLocaleDateString(lang, {
+      ...(weekday ? { weekday: 'short' } : {}),
+      day: 'numeric',
+      month: 'numeric',
+      ...(s.slice(0, 4) !== year ? { year: '2-digit' } : {}),
+    });
+    return from === to ? numeric(from, true) : `${numeric(from)}–${numeric(to)}`;
   }
-  const opts = (s, withYear) => ({ day: 'numeric', month: 'short', ...(withYear || s.slice(0, 4) !== year ? { year: 'numeric' } : {}) });
+  const opts = (s, withYear) => ({ weekday: 'short', day: 'numeric', month: 'short', ...(withYear || s.slice(0, 4) !== year ? { year: 'numeric' } : {}) });
   const fmt = (s, o) => parseDate(s).toLocaleDateString(lang, o);
   if (from === to) return fmt(from, opts(from));
   const otherYear = from.slice(0, 4) !== to.slice(0, 4);
   if (!otherYear && from.slice(0, 7) === to.slice(0, 7)) {
-    const day = parseDate(from).toLocaleDateString(lang, { day: 'numeric' });
-    return `${day}–${fmt(to, opts(to))}`;
+    const day = parseDate(from).toLocaleDateString(lang, { weekday: 'short', day: 'numeric' });
+    return `${day} – ${fmt(to, opts(to))}`;
   }
   return `${fmt(from, opts(from, otherYear))} – ${fmt(to, opts(to, otherYear))}`;
 }

@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Changed: dates and periods always show the weekday – in the header of the history card, in the date picker, in the download dialog, in the evaluation and in the title of the image export (e.g. "Mon, Nov 23", "Mon, 23 – Fri, 27 Nov"). On narrow screens a single day keeps the weekday ("Mon, 23/11"), a period stays short.
+
+---
+
+- Geändert: Datum und Zeiträume zeigen immer den Wochentag – in der Kopfzeile der Verlaufskarte, im Datumsfenster, im Download-Fenster, in der Auswertung und im Titel des Bildexports (z. B. „Mo., 23. Nov.“, „Mo., 23. – Fr., 27. Nov.“). Auf schmalen Bildschirmen behält ein einzelner Tag den Wochentag („Mo., 23.11.“), ein Zeitraum bleibt kurz.
+
 ## 0.9.1
 
 - Changed: own places go into the data. The recording stores new points on the way inside a place valid that day with its name (the address is still looked up and kept). "Recalculate zones in the data" also gives stored entries the name of the place valid on their day (zones first, the address stays) and lists the places in its selection. After a place was added, changed or removed, the settings page asks like for zones (Recalculate / Later / Don't ask again), also under "Tasks and progress". A removed place keeps its name in the data until recalculating; then the entries are "Away" again with their address. Places of 0.9.0 are asked about once. The import (files and the Home Assistant history) gives the names, too.

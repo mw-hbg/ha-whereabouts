@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.9.2
 
 - Changed: dates and periods always show the weekday – in the header of the history card, in the date picker, in the download dialog, in the evaluation and in the title of the image export (e.g. "Mon, Nov 23", "Mon, 23 – Fri, 27 Nov"). On narrow screens a single day keeps the weekday ("Mon, 23/11"), a period stays short.
 
